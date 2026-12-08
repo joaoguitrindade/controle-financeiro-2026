@@ -10411,6 +10411,41 @@ function renderTxColumnsConfigList() {
 }
 
 // RENDER: TABELA DE MOVIMENTAÇÕES MENSAIS
+function subtractMonthsFromIsoDate(isoDate, monthsBack) {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !monthsBack || monthsBack <= 0) return isoDate;
+  const parts = isoDate.split('-').map(Number);
+  const absMonth = parts[0] * 12 + (parts[1] - 1) - monthsBack;
+  const y = Math.floor(absMonth / 12);
+  const m = ((absMonth % 12) + 12) % 12;
+  const maxDay = new Date(y, m + 1, 0).getDate();
+  const d = Math.min(parts[2] || 1, maxDay);
+  return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function getEffectiveTransactionDate(t, viewYear, viewMonthIdx) {
+  if (!t) return '9999-12-31';
+  if (t.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(t.purchaseDate)) {
+    return t.purchaseDate;
+  }
+  const rawDate = (t.date && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) ? t.date : '';
+  if (!rawDate) return '9999-12-31';
+
+  // Retrocompatibilidade: se uma parcela antiga foi salva com a data do mês da fatura em vez da data da compra,
+  // recua (installmentIndex - 1) meses para exibir e ordenar pela data real da compra (ex: 2 meses atrás).
+  let instIdx = parseInt(t.installmentIndex, 10) || 0;
+  if (!instIdx && t.description) {
+    const m = String(t.description).match(/\((\d{1,2})\/(\d{1,2})\)/);
+    if (m) instIdx = parseInt(m[1], 10) || 0;
+  }
+  if ((t.isInstallment || instIdx > 1) && instIdx > 1 && typeof viewYear === 'number' && typeof viewMonthIdx === 'number') {
+    const [y, mm] = rawDate.split('-').map(Number);
+    if (y === viewYear && (mm - 1) === viewMonthIdx) {
+      return subtractMonthsFromIsoDate(rawDate, instIdx - 1);
+    }
+  }
+  return rawDate;
+}
+
 function renderTransactionsTable() {
   const tbody = document.getElementById('monthTransactionsBody');
   tbody.innerHTML = '';
@@ -10448,6 +10483,14 @@ function renderTransactionsTable() {
     else if (t.type === 'SAÍDA') totalOut += val;
 
     return true;
+  });
+
+  // Ordenação estritamente cronológica pela data real da compra (mais antigas primeiro -> compras de hoje por último)
+  filtered.sort((a, b) => {
+    const dateA = getEffectiveTransactionDate(a, currentYear, currentMonthIdx);
+    const dateB = getEffectiveTransactionDate(b, currentYear, currentMonthIdx);
+    if (dateA !== dateB) return dateA.localeCompare(dateB);
+    return String(a.description || '').localeCompare(String(b.description || ''), 'pt-BR', { sensitivity: 'base' });
   });
 
   // Atualizar strip de resumo
@@ -10520,7 +10563,10 @@ function renderTransactionsTable() {
       installmentCell = `<span class="badge badge-primary">${shortInstMeta}</span>`;
     }
 
-    const dateFormatted = t.date ? t.date.split('-').reverse().slice(0, 2).join('/') : '-';
+    const effectiveIsoDate = getEffectiveTransactionDate(t, currentYear, currentMonthIdx);
+    const dateFormatted = (effectiveIsoDate && effectiveIsoDate !== '9999-12-31')
+      ? effectiveIsoDate.split('-').reverse().slice(0, 2).join('/')
+      : '-';
 
     const cellsMap = {
       date: `<td class="col-date">${dateFormatted}</td>`,
@@ -11738,11 +11784,12 @@ function confirmImportScannedTransactions() {
       if (!targetMonthObj) continue;
       if (!targetMonthObj.transactions) targetMonthObj.transactions = [];
 
-      const maxDay = new Date(targetY, targetM + 1, 0).getDate();
-      const safeDay = String(Math.min(dayNum, maxDay)).padStart(2, '0');
-      const targetDateIso = monthOffset === 0
-        ? dateIso
-        : `${targetY}-${String(targetM + 1).padStart(2, '0')}-${safeDay}`;
+      // Mantém a data original da compra em todas as parcelas (se o print trouxe o mês da fatura, recua cur-1 meses)
+      const [dY, dM] = dateIso.split('-').map(Number);
+      const originalPurchaseIso = (cur > 1 && dY === currentYear && (dM - 1) === currentMonthIdx)
+        ? subtractMonthsFromIsoDate(dateIso, cur - 1)
+        : dateIso;
+      const targetDateIso = originalPurchaseIso;
 
       const remAfter = Math.max(0, tot - step);
       const remainingDebtAfter = parseFloat((remAfter * val).toFixed(2));
@@ -11763,6 +11810,7 @@ function confirmImportScannedTransactions() {
       targetMonthObj.transactions.push({
         id: 'tx_scan_' + Date.now() + '_' + idx + '_' + step + '_' + Math.random().toString(36).slice(2, 5),
         date: targetDateIso,
+        purchaseDate: targetDateIso,
         type: 'SAÍDA',
         description: `${baseDesc} (${step}/${tot})`,
         baseDescription: baseDesc,
@@ -12949,9 +12997,11 @@ function saveTransaction(e) {
           const tY = Math.floor(targetAbs / 12);
           const tM = ((targetAbs % 12) + 12) % 12;
           const targetMonths = ensureTargetYearExists(tY);
-          const maxD = new Date(tY, tM + 1, 0).getDate();
+          const origY = Math.floor(startAbsMonth / 12);
+          const origM = ((startAbsMonth % 12) + 12) % 12;
+          const maxD = new Date(origY, origM + 1, 0).getDate();
           const safeD = String(Math.min(parseInt(dayStr, 10) || 1, maxD)).padStart(2, '0');
-          const mStr = String(tM + 1).padStart(2, '0');
+          const mStr = String(origM + 1).padStart(2, '0');
 
           const remAfter = totalCount - (i + 1);
           const curInstVal = (i === 0) ? firstInstVal : perInstVal;
@@ -12961,7 +13011,8 @@ function saveTransaction(e) {
 
           targetMonths[tM].transactions.push({
             id: (i === origInstIdx) ? editId : (prevMatch ? prevMatch.id : `tx_${Date.now()}_${i}_${Math.random().toString(36).substr(2, 4)}`),
-            date: `${tY}-${mStr}-${safeD}`,
+            date: `${origY}-${mStr}-${safeD}`,
+            purchaseDate: `${origY}-${mStr}-${safeD}`,
             type: 'SAÍDA',
             description: `${cleanBaseDesc} (${i + 1}/${totalCount})`,
             baseDescription: cleanBaseDesc,
@@ -13066,10 +13117,10 @@ function saveTransaction(e) {
         const targetM = ((targetAbsMonth % 12) + 12) % 12;
 
         const targetYearMonths = ensureTargetYearExists(targetY);
-        const maxDay = new Date(targetY, targetM + 1, 0).getDate();
-        const safeDayStr = String(Math.min(parseInt(dayStr, 10) || 1, maxDay)).padStart(2, '0');
-        const mStr = String(targetM + 1).padStart(2, '0');
-        const installmentDate = `${targetY}-${mStr}-${safeDayStr}`;
+        const origMaxDay = new Date(yearTarget, monthTarget + 1, 0).getDate();
+        const origSafeDayStr = String(Math.min(parseInt(dayStr, 10) || 1, origMaxDay)).padStart(2, '0');
+        const origMStr = String(monthTarget + 1).padStart(2, '0');
+        const installmentDate = `${yearTarget}-${origMStr}-${origSafeDayStr}`;
 
         const curInstValue = (i === 0) ? firstInstallmentValue : baseInstallmentValue;
         const remainingInstallmentsAfter = numInstallments - (i + 1);
@@ -13083,6 +13134,7 @@ function saveTransaction(e) {
         targetYearMonths[targetM].transactions.push({
           id: 'tx_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 4),
           date: installmentDate,
+          purchaseDate: installmentDate,
           type: type,
           description: `${cleanBaseDesc} (${i + 1}/${numInstallments})`,
           baseDescription: cleanBaseDesc,
