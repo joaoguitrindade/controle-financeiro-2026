@@ -4379,6 +4379,532 @@
     .month-pill {
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
     }
+
+    /* =========================================================================
+       22. RETRABALHO DE DESIGN EM MOVIMENTAÇÕES & SCANNER DE FATURA (v27)
+       ========================================================================= */
+    .ledger-card-pro {
+      padding: 20px 22px !important;
+      border-radius: 20px !important;
+      gap: 16px !important;
+    }
+
+    .ledger-header-pro {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      align-items: center;
+    }
+
+    .ledger-title-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .ledger-icon-badge {
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      border-radius: 11px !important;
+    }
+
+    .ledger-title-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .ledger-subtitle {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .ledger-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-scan-invoice {
+      background: var(--primary-light);
+      color: var(--primary);
+      border: 1px solid rgba(0, 168, 104, 0.22);
+      border-radius: 9999px;
+      padding: 6px 14px;
+      min-height: 35px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-scan-invoice:hover {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .ledger-tool-btn {
+      padding: 6px 13px !important;
+      font-size: 0.79rem !important;
+      min-height: 35px !important;
+      border-radius: 9999px !important;
+      white-space: nowrap;
+    }
+
+    .ledger-cta-btn {
+      padding: 6px 16px !important;
+      font-size: 0.8rem !important;
+      min-height: 35px !important;
+      border-radius: 9999px !important;
+      white-space: nowrap;
+    }
+
+    /* Faixa de Métricas do Extrato (Stripe / Coinbase Ledger Strip) */
+    .ledger-kpi-strip {
+      background: var(--bg-card-subtle) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 14px !important;
+      margin-bottom: 2px !important;
+    }
+
+    .ledger-kpi-strip .tx-summary-item {
+      position: relative;
+      padding: 13px 16px !important;
+    }
+
+    .ledger-kpi-strip .tx-summary-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 2.5px;
+      border-radius: 0 0 4px 4px;
+      background: var(--border-strong);
+      opacity: 0.5;
+    }
+
+    .ledger-kpi-strip .tx-kpi-in::before { background: var(--success); opacity: 0.85; }
+    .ledger-kpi-strip .tx-kpi-out::before { background: var(--danger); opacity: 0.85; }
+    .ledger-kpi-strip .tx-kpi-net::before { background: var(--info); opacity: 0.85; }
+
+    .ledger-kpi-strip .tx-summary-val {
+      font-size: 1.14rem !important;
+      letter-spacing: -0.032em !important;
+    }
+
+    /* Barra de Busca e Filtros Unificada */
+    .ledger-filter-dock {
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px;
+      margin-bottom: 4px !important;
+      gap: 8px !important;
+    }
+
+    .tx-search-box {
+      position: relative;
+      flex: 1 1 240px;
+      display: flex;
+      align-items: center;
+    }
+
+    .tx-search-icon {
+      position: absolute;
+      left: 13px;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .tx-search-box .search-input {
+      background: var(--bg-card) !important;
+      padding-left: 36px !important;
+      min-height: 36px !important;
+      border-radius: 10px !important;
+    }
+
+    .ledger-filter-dock .filter-selects-group select {
+      background: var(--bg-card) !important;
+      min-height: 36px !important;
+      border-radius: 10px !important;
+      font-size: 0.78rem !important;
+    }
+
+    .btn-clear-filters {
+      background: var(--danger-light);
+      color: var(--danger);
+      border: 1px solid rgba(207, 32, 47, 0.2);
+      border-radius: 10px;
+      padding: 0 11px;
+      min-height: 36px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Acabamento Editorial da Tabela Desktop */
+    @media (min-width: 961px) {
+      .transactions-table-wrapper {
+        border-radius: 14px !important;
+        border: 1px solid var(--border) !important;
+      }
+
+      .transactions-table-wrapper th {
+        padding: 12px 15px !important;
+        font-size: 0.69rem !important;
+        letter-spacing: 0.06em !important;
+      }
+
+      .transactions-table-wrapper td {
+        padding: 13px 15px !important;
+      }
+
+      .transactions-table-wrapper tbody tr.tx-row-item:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--primary);
+      }
+    }
+
+    /* Estilos do Modal Scanner de Print da Fatura */
+    .invoice-dropzone {
+      border: 1.5px dashed var(--border-strong);
+      background: var(--bg-card-subtle);
+      border-radius: 14px;
+      padding: 20px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .invoice-dropzone:hover,
+    .invoice-dropzone.is-dragover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .invoice-drop-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .invoice-drop-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .invoice-preview-thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .invoice-queue-wrap {
+      margin-top: 10px;
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .invoice-queue-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .invoice-queue-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .invoice-queue-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .invoice-queue-card.is-scanning {
+      border-color: var(--primary);
+    }
+
+    .invoice-queue-card.is-done {
+      border-color: rgba(0, 168, 104, 0.45);
+    }
+
+    .invoice-queue-card.is-error {
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .invoice-queue-thumb {
+      width: 100%;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 7px;
+      background: var(--bg-card-subtle);
+    }
+
+    .invoice-queue-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 0.82rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .invoice-queue-name {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .invoice-queue-status {
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .invoice-queue-card.is-done .invoice-queue-status { color: var(--success, #00a868); }
+    .invoice-queue-card.is-scanning .invoice-queue-status { color: var(--primary); }
+    .invoice-queue-card.is-error .invoice-queue-status { color: var(--danger); }
+
+    .scan-ai-accordion {
+      margin-top: 10px;
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .scan-ai-accordion summary {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scan-ai-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .scan-engine-card {
+      margin-top: 10px;
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .scan-engine-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scan-engine-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .scan-engine-pill.is-gemini {
+      background: rgba(0, 168, 104, 0.12);
+      border-color: rgba(0, 168, 104, 0.35);
+      color: var(--success, #00a868);
+    }
+
+    .scan-dedup-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      font-size: 0.74rem;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .scan-staging-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .scan-item-row {
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .scan-item-row.is-selected {
+      border-color: rgba(0, 168, 104, 0.35);
+      background: var(--bg-card);
+    }
+
+    .scan-item-row.is-duplicate {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .scan-item-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scan-desc-input {
+      flex: 1 1 auto;
+      min-height: 34px !important;
+      padding: 5px 9px !important;
+      font-size: 0.82rem !important;
+      font-weight: 600;
+    }
+
+    .scan-val-input {
+      width: 104px !important;
+      min-height: 34px !important;
+      padding: 5px 8px !important;
+      text-align: right;
+      font-weight: 700;
+      font-size: 0.82rem !important;
+    }
+
+    .scan-item-bottom {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-left: 26px;
+    }
+
+    .scan-date-input {
+      width: 132px !important;
+      min-height: 30px !important;
+      padding: 3px 8px !important;
+      font-size: 0.75rem !important;
+    }
+
+    .scan-cat-select {
+      width: auto !important;
+      min-width: 120px;
+      min-height: 30px !important;
+      padding: 3px 8px !important;
+      font-size: 0.75rem !important;
+    }
+
+    .scan-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .scan-footer-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    @media (max-width: 768px) {
+      .ledger-card-pro {
+        padding: 14px 12px !important;
+      }
+
+      .ledger-subtitle {
+        display: none;
+      }
+
+      .ledger-toolbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .btn-scan-invoice {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .scan-item-bottom {
+        padding-left: 0;
+      }
+    }
   </style>
 </head>
 <body>
@@ -4829,47 +5355,58 @@
       </div>
     </div>
 
-    <!-- EXTRATO DE MOVIMENTAÇÕES MENSAIS (COINBASE LEDGER) -->
-    <div class="card card-highlighted" style="margin-bottom: 24px;">
-      <div class="card-header">
-        <span class="card-title" style="font-size: 1rem;">
-          <span class="section-icon-badge" aria-hidden="true">
+    <!-- EXTRATO DE MOVIMENTAÇÕES MENSAIS (COINBASE / STRIPE LEDGER v27) -->
+    <div class="card card-highlighted ledger-card-pro" style="margin-bottom: 24px;">
+      <div class="card-header ledger-header-pro">
+        <div class="ledger-title-cluster">
+          <span class="section-icon-badge ledger-icon-badge" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
           </span>
-          <span>Movimentações do Mês</span>
-        </span>
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;">
-          <button type="button" class="btn btn-outline" onclick="openTxColumnsModal()" title="Configurar ordem das colunas da tabela" style="padding: 6px 12px; font-size: 0.78rem; min-height: 34px; border-radius: 999px; white-space: nowrap;">
+          <div class="ledger-title-text">
+            <span class="card-title" style="font-size: 1.02rem;">Movimentações do Mês</span>
+            <span class="ledger-subtitle">Extrato detalhado, filtros rápidos e importação inteligente de fatura</span>
+          </div>
+        </div>
+        <div class="ledger-toolbar-actions">
+          <button type="button" class="btn btn-scan-invoice" onclick="openInvoiceScannerModal()" title="Enviar print da fatura para lançar movimentações automaticamente">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>Importar Print</span>
+          </button>
+          <button type="button" class="btn btn-outline ledger-tool-btn" onclick="openTxColumnsModal()" title="Configurar ordem das colunas da tabela">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
             <span>Colunas</span>
           </button>
-          <button class="btn btn-primary" onclick="openNewTransactionModal()" style="padding: 7px 16px; font-size: 0.82rem; min-height: 34px; border-radius: 999px; white-space: nowrap;">
-            <span>+</span> Lançar
+          <button type="button" class="btn btn-primary ledger-cta-btn" onclick="openNewTransactionModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Lançar</span>
           </button>
         </div>
       </div>
 
-      <div class="transactions-summary-strip">
-        <div class="tx-summary-item">
+      <div class="transactions-summary-strip ledger-kpi-strip">
+        <div class="tx-summary-item tx-kpi-neutral">
           <span class="tx-summary-label">Lançamentos</span>
           <span class="tx-summary-val" id="txCountBadge">0</span>
         </div>
-        <div class="tx-summary-item">
+        <div class="tx-summary-item tx-kpi-in">
           <span class="tx-summary-label">Entradas</span>
           <span class="tx-summary-val val-pos" id="txIncomeSum">R$ 0,00</span>
         </div>
-        <div class="tx-summary-item">
+        <div class="tx-summary-item tx-kpi-out">
           <span class="tx-summary-label">Saídas</span>
           <span class="tx-summary-val val-neg" id="txExpenseSum">R$ 0,00</span>
         </div>
-        <div class="tx-summary-item">
+        <div class="tx-summary-item tx-kpi-net">
           <span class="tx-summary-label">Saldo Extrato</span>
           <span class="tx-summary-val" id="txNetSum">R$ 0,00</span>
         </div>
       </div>
 
-      <div class="filter-bar">
-        <input type="text" id="txSearch" class="search-input" placeholder="🔍 Buscar lançamento..." oninput="debouncedFilterTransactions()">
+      <div class="filter-bar ledger-filter-dock">
+        <div class="tx-search-box">
+          <svg class="tx-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" id="txSearch" class="search-input" placeholder="Buscar por descrição..." oninput="debouncedFilterTransactions()">
+        </div>
         <div class="filter-selects-group">
           <select id="txFilterType" class="form-control" onchange="filterTransactions()">
             <option value="ALL">Tipo: Todos</option>
@@ -4881,9 +5418,12 @@
           <select id="txFilterBank" class="form-control" onchange="filterTransactions()"></select>
           <select id="txFilterAuthor" class="form-control" onchange="filterTransactions()">
             <option value="ALL">Perfil: Todos</option>
-            <option value="USUÁRIO">👤 Titular</option>
-            <option value="TERCEIROS">👥 Terceiros</option>
+            <option value="USUÁRIO">Titular</option>
+            <option value="TERCEIROS">Terceiros</option>
           </select>
+          <button type="button" id="btnClearTxFilters" class="btn-clear-filters" onclick="clearTxFilters()" style="display: none;" title="Limpar todos os filtros">
+            ✕ Limpar
+          </button>
         </div>
       </div>
 
@@ -6246,6 +6786,175 @@
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
       <button type="button" class="btn btn-outline" onclick="resetTxColumnOrder()" style="font-size: 0.78rem;">Restaurar Padrão</button>
       <button type="button" class="btn btn-primary" onclick="closeModal('modalTxColumns')">Concluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: LEITOR INTELIGENTE DE PRINT DE FATURA (OCR LOCAL + IA OPCIONAL) ==================== -->
+<div class="modal-overlay" id="modalInvoiceScanner" style="z-index: 2150;" onclick="if (event.target === this) closeModal('modalInvoiceScanner')">
+  <div class="modal modal-bottom-sheet" style="max-width: 680px;">
+    <div class="modal-handle-bar"></div>
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+        <span class="section-icon-badge" style="width: 34px; height: 34px; border-radius: 10px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        </span>
+        <div style="min-width: 0;">
+          <h3 class="modal-title" style="line-height: 1.2;">Importar Print da Fatura</h3>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">OCR 100% local no navegador • Detecção automática de parcelas e duplicidades</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modalInvoiceScanner')">&times;</button>
+    </div>
+
+    <!-- MODO: PRINT DE IMAGEM OU COLAR TEXTO -->
+    <div class="segmented-control" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px;" id="scanModeTabs">
+      <button type="button" class="segmented-btn active" data-scanmode="image" onclick="switchInvoiceScanMode('image')">📸 Enviar Print (Imagem)</button>
+      <button type="button" class="segmented-btn" data-scanmode="text" onclick="switchInvoiceScanMode('text')">📋 Colar Texto da Fatura</button>
+    </div>
+
+    <!-- CARTÃO DE DESTINO E PERFIL -->
+    <div class="form-row" style="margin-bottom: 12px;">
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="scanTargetBank">Cartão / Conta de Destino</label>
+        <select id="scanTargetBank" class="form-control"></select>
+      </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="scanTargetAuthor">Perfil Padrão dos Gastos</label>
+        <select id="scanTargetAuthor" class="form-control">
+          <option value="USUÁRIO">Titular (Desconta do Salário)</option>
+          <option value="TERCEIROS">Terceiros (Isolado do Salário)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- MODO A: UPLOAD DE ATÉ 5 PRINTS + DRAG & DROP + CTRL+V -->
+    <div id="scanImagePane">
+      <div id="invoiceDropZone" class="invoice-dropzone"
+           onclick="document.getElementById('invoiceFileInput').click()"
+           ondragover="onInvoiceDragOver(event)"
+           ondragleave="onInvoiceDragLeave(event)"
+           ondrop="onInvoiceDrop(event)">
+        <input type="file" id="invoiceFileInput" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" onchange="handleInvoiceFileSelect(event)">
+        <div id="invoiceDropPlaceholder" class="invoice-drop-inner">
+          <div class="invoice-drop-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          </div>
+          <strong style="font-size: 0.88rem; color: var(--text-main);">Envie até 5 prints da fatura, arraste ou cole (Ctrl+V)</strong>
+          <span style="font-size: 0.74rem; color: var(--text-muted);">Nubank, BB, Itaú, Inter, Bradesco, Santander e C6 • PNG, JPG, WEBP até 12MB cada • As imagens não são salvas no Supabase</span>
+        </div>
+      </div>
+
+      <!-- FILA DE ATÉ 5 PRINTS SELECIONADOS -->
+      <div id="invoiceQueueWrap" class="invoice-queue-wrap" style="display: none;">
+        <div class="invoice-queue-toolbar">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <strong id="invoiceQueueCountLabel" style="font-size: 0.8rem; color: var(--text-main);">0/5 prints selecionados</strong>
+            <span id="invoiceScanStatusText" style="font-size: 0.72rem; color: var(--text-muted);">Pronto para análise</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" id="btnAddMorePrints" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.72rem; min-height: 30px;" onclick="document.getElementById('invoiceFileInput').click()">+ Adicionar</button>
+            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.72rem; min-height: 30px;" onclick="clearQueuedInvoiceFiles()">Limpar</button>
+            <button type="button" id="btnRunInvoiceBatchScan" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.74rem; min-height: 30px;" onclick="analyzeQueuedInvoiceFiles()">Analisar Prints</button>
+          </div>
+        </div>
+        <div id="invoiceQueueGrid" class="invoice-queue-grid"></div>
+      </div>
+
+      <!-- PROGRESSO DO OCR / IA -->
+      <div id="invoiceScanProgressWrap" style="display: none; margin-top: 10px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--text-muted); margin-bottom: 4px;">
+          <span id="invoiceScanProgressLabel">Processando imagem...</span>
+          <strong id="invoiceScanProgressPct" class="font-mono">0%</strong>
+        </div>
+        <div class="progress-track">
+          <div id="invoiceScanProgressBar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- MOTOR DE LEITURA: GEMINI VISION API + OCR LOCAL FALLBACK -->
+      <div class="scan-engine-card">
+        <div class="scan-engine-header">
+          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <span id="scanEngineStatusPill" class="scan-engine-pill">🖥️ OCR Local (Tesseract)</span>
+            <span id="scanEngineHintText" style="font-size: 0.72rem; color: var(--text-muted);">Ative o Gemini Vision para leitura de alta precisão</span>
+          </div>
+          <button type="button" id="btnToggleGeminiConfig" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.72rem; min-height: 28px;" onclick="toggleGeminiConfigPanel()">
+            ⚡ Configurar Gemini Vision
+          </button>
+        </div>
+
+        <div id="scanGeminiConfigPanel" class="scan-ai-body" style="display: none;">
+          <p style="font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
+            <strong>Modo Global (Recomendado):</strong> usa automaticamente a Edge Function segura <code>scan-invoice</code> no seu Supabase para <strong>todos os usuários em todos os dispositivos</strong> sem expor a chave no navegador. Opcionalmente, você pode informar uma chave própria do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">Google AI Studio</a> abaixo.
+          </p>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
+            <input type="password" id="scanGeminiApiKey" class="form-control font-mono" style="flex: 1 1 200px; min-height: 34px; font-size: 0.78rem;" placeholder="AIzaSy..." autocomplete="off" oninput="saveScanGeminiApiKey()">
+            <select id="scanGeminiModel" class="form-control" style="width: auto; min-height: 34px; font-size: 0.75rem;" onchange="saveScanGeminiApiKey()">
+              <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado)</option>
+              <option value="gemini-2.5-pro">Gemini 2.5 Pro (Máxima Precisão)</option>
+            </select>
+            <button type="button" id="btnTestGeminiKey" class="btn btn-outline" style="white-space: nowrap; font-size: 0.73rem; min-height: 34px;" onclick="testGeminiVisionApiKey()">Testar</button>
+            <button type="button" class="btn btn-outline" style="white-space: nowrap; font-size: 0.73rem; min-height: 34px;" onclick="clearScanSessionApiKey()">Remover</button>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted); cursor: pointer; margin: 0;">
+              <input type="checkbox" id="scanRememberKeyDevice" onchange="saveScanGeminiApiKey()">
+              Lembrar chave neste dispositivo (localStorage)
+            </label>
+            <span id="scanGeminiTestResult" style="font-size: 0.72rem; font-weight: 600;"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODO B: COLAR TEXTO DA FATURA -->
+    <div id="scanTextPane" style="display: none;">
+      <div class="form-group">
+        <label for="invoiceRawTextInput">Cole as linhas copiadas da fatura (app, PDF ou e-mail)</label>
+        <textarea id="invoiceRawTextInput" rows="5" class="form-control font-mono" style="min-height: 110px; font-size: 0.8rem; line-height: 1.45;" placeholder="Ex:&#10;05 NOV  UBER *TRIP  R$ 24,90&#10;08/11   MERCADO LIVRE 2/6   149,50&#10;10 NOV  DROGASIL  R$ 62,30"></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
+        <button type="button" class="btn btn-primary" onclick="parsePastedInvoiceText()" style="min-height: 34px; font-size: 0.8rem;">
+          Analisar Texto
+        </button>
+      </div>
+    </div>
+
+    <!-- ÁREA DE REVISÃO INTERATIVA EM LOTE (ZERO-TRUST HUMAN-IN-THE-LOOP) -->
+    <div id="scanStagingSection" style="display: none; margin-top: 14px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <strong style="font-size: 0.84rem; color: var(--text-main);">Itens Detectados para Revisão</strong>
+          <span id="scanDetectedCountBadge" class="badge badge-info">0 itens</span>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="chip-btn" onclick="toggleAllScannedItems(true)">Selecionar novos</button>
+          <button type="button" class="chip-btn" onclick="addManualScannedRow()">+ Item manual</button>
+        </div>
+      </div>
+
+      <div id="scanDedupBanner" class="scan-dedup-banner" style="display: none;">
+        <span id="scanDedupBannerText">🛡️ 0 lançamentos repetidos bloqueados automaticamente.</span>
+        <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; cursor: pointer; margin: 0;">
+          <input type="checkbox" id="scanHideDuplicatesToggle" onchange="renderScannedStagingList()">
+          Ocultar repetidos
+        </label>
+      </div>
+      <div id="scanStagingList" class="scan-staging-list"></div>
+
+      <div class="scan-footer-bar">
+        <div class="scan-footer-summary">
+          <span id="scanSelectedSummary" style="font-size: 0.78rem; color: var(--text-muted);">0 selecionados</span>
+          <strong id="scanSelectedTotal" class="val-neg font-mono" style="font-size: 0.96rem;">R$ 0,00</strong>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('modalInvoiceScanner')">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImportScanned" onclick="confirmImportScannedTransactions()">
+            Importar Selecionados
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -9908,8 +10617,1229 @@ function debouncedFilterTransactions() {
 
 
 
+function syncClearFiltersButton() {
+  const btn = document.getElementById('btnClearTxFilters');
+  if (!btn) return;
+  const q = (document.getElementById('txSearch')?.value || '').trim();
+  const fType = document.getElementById('txFilterType')?.value || 'ALL';
+  const fCat = document.getElementById('txFilterCategory')?.value || 'ALL';
+  const fBank = document.getElementById('txFilterBank')?.value || 'ALL';
+  const fAuth = document.getElementById('txFilterAuthor')?.value || 'ALL';
+  const hasAny = !!(q || fType !== 'ALL' || fCat !== 'ALL' || fBank !== 'ALL' || fAuth !== 'ALL');
+  btn.style.display = hasAny ? 'inline-flex' : 'none';
+}
+
+function clearTxFilters() {
+  const q = document.getElementById('txSearch');
+  const fType = document.getElementById('txFilterType');
+  const fCat = document.getElementById('txFilterCategory');
+  const fBank = document.getElementById('txFilterBank');
+  const fAuth = document.getElementById('txFilterAuthor');
+  if (q) q.value = '';
+  if (fType) fType.value = 'ALL';
+  if (fCat) fCat.value = 'ALL';
+  if (fBank) fBank.value = 'ALL';
+  if (fAuth) fAuth.value = 'ALL';
+  filterTransactions();
+}
+
 function filterTransactions() {
+  syncClearFiltersButton();
   renderTransactionsTable();
+}
+
+// =========================================================================
+// MOTOR DE LEITURA DE PRINT DE FATURA (OCR LOCAL TESSERACT + IA BYOK + PARSER BR)
+// Arquitetura Zero-Trust: Validação MIME/Tamanho, Pré-Processamento Canvas,
+// Detecção de Duplicidades e Revisão Editável Antes de Persistir
+// =========================================================================
+let scannedInvoiceCandidates = [];
+let queuedInvoiceFiles = [];
+let isInvoiceScanning = false;
+let _tesseractLoadPromise = null;
+const ALLOWED_INVOICE_MIMES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const MAX_INVOICE_FILE_BYTES = 12 * 1024 * 1024; // 12MB por print
+const MAX_INVOICE_FILES = 5; // Até 5 prints simultâneos
+
+const PT_MONTH_ABBR_MAP = {
+  'JAN': 0, 'JANEIRO': 0,
+  'FEV': 1, 'FEVEREIRO': 1, 'FEB': 1,
+  'MAR': 2, 'MARCO': 2, 'MARÇO': 2,
+  'ABR': 3, 'ABRIL': 3, 'APR': 3,
+  'MAI': 4, 'MAIO': 4, 'MAY': 4,
+  'JUN': 5, 'JUNHO': 5,
+  'JUL': 6, 'JULHO': 6,
+  'AGO': 7, 'AGOSTO': 7, 'AUG': 7,
+  'SET': 8, 'SETEMBRO': 8, 'SEP': 8,
+  'OUT': 9, 'OUTUBRO': 9, 'OCT': 9,
+  'NOV': 10, 'NOVEMBRO': 10,
+  'DEZ': 11, 'DEZEMBRO': 11, 'DEC': 11
+};
+
+const INVOICE_IGNORE_LINE_REGEX = /(?:total\s+da\s+fatura|fatura\s+atual|fatura\s+fechada|pagamento\s+recebido|pagamento\s+em|limite\s+dispon|limite\s+total|vencimento|fechamento|saldo\s+anterior|encargos|valor\s+m[ií]nimo|resumo\s+da\s+fatura|cart[aã]o\s+final|melhor\s+dia|pagar\s+fatura|parcelar\s+fatura)/i;
+
+function normalizeTextForMatch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// Normalização específica de estabelecimentos brasileiros para bloquear lançamentos repetidos
+function normalizeMerchantForDedup(str) {
+  let s = String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  // Remove prefixos comuns de adquirentes/gateways que variam entre fatura e lançamento manual
+  s = s.replace(/\b(?:pag|pg|mp|mercadopago|ifd|ifood|ebn|dl|sumup|stone|paypal|google|apple|compra|loja)\s*[\*\-\.\/]?\s*/g, ' ');
+  // Remove sufixos de parcela como (2/6), 2/6, parc 2/6
+  s = s.replace(/\(?\s*(?:parc(?:ela)?\s*)?\d{1,2}\s*(?:\/|de)\s*\d{1,2}\s*\)?/g, ' ');
+  s = s.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function getDateDiffDays(dateA, dateB) {
+  if (!dateA || !dateB) return null;
+  const a = new Date(dateA + 'T12:00:00Z');
+  const b = new Date(dateB + 'T12:00:00Z');
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return null;
+  return Math.round(Math.abs(a.getTime() - b.getTime()) / 86400000);
+}
+
+function computeImportFingerprint(item) {
+  const valCents = Math.round((parseFloat(item?.value) || 0) * 100);
+  const merch = normalizeMerchantForDedup(item?.description || '');
+  const inst = (item?.instTotal > 1) ? `${item.instCurrent}/${item.instTotal}` : (item?.installmentIndex && item?.installmentTotal ? `${item.installmentIndex}/${item.installmentTotal}` : '1/1');
+  return `${item?.date || ''}|${valCents}|${inst}|${merch.slice(0, 40)}`;
+}
+
+// Comparador inteligente de transações repetidas (valor exato ±1 centavo + data ±1 dia + estabelecimento similar)
+function isSameFinancialTransaction(cand, ref) {
+  if (!cand || !ref) return false;
+  if (ref.type && ref.type !== 'SAÍDA') return false;
+
+  const candVal = Math.round((parseFloat(cand.value) || 0) * 100);
+  const refVal = Math.round((parseFloat(ref.value) || 0) * 100);
+  if (candVal <= 0 || Math.abs(candVal - refVal) > 1) return false;
+
+  // 1) Hash exato de importação prévia
+  const candHash = computeImportFingerprint(cand);
+  if (ref.importHash && ref.importHash === candHash) return true;
+
+  // 2) Diferença de data: tolera ±1 dia (autorização vs processamento bancário) ou mesmo mês se parcela coincidir
+  const diffDays = getDateDiffDays(cand.date, ref.date);
+  const sameInstallment = (cand.instTotal > 1 && ref.installmentTotal > 1 &&
+    cand.instCurrent === ref.installmentIndex && cand.instTotal === ref.installmentTotal);
+
+  if (diffDays !== null && diffDays > 2 && !sameInstallment) {
+    // Ainda verifica se a descrição é idêntica dentro do mesmo mês (ex: data genérica dia 01)
+    const candMerchExact = normalizeMerchantForDedup(cand.description);
+    const refMerchExact = normalizeMerchantForDedup(ref.description);
+    if (!candMerchExact || candMerchExact !== refMerchExact) return false;
+  }
+
+  const candMerch = normalizeMerchantForDedup(cand.description);
+  const refMerch = normalizeMerchantForDedup(ref.description);
+
+  if (!candMerch || !refMerch) {
+    return diffDays === 0;
+  }
+
+  // Match exato ou por inclusão
+  if (candMerch === refMerch || candMerch.includes(refMerch) || refMerch.includes(candMerch)) {
+    return true;
+  }
+
+  // Similaridade por tokens significativos (>= 3 letras)
+  const wordsA = new Set(candMerch.split(' ').filter(w => w.length >= 3));
+  const wordsB = new Set(refMerch.split(' ').filter(w => w.length >= 3));
+  if (wordsA.size > 0 && wordsB.size > 0) {
+    let inter = 0;
+    wordsA.forEach(w => { if (wordsB.has(w)) inter++; });
+    const dice = (2 * inter) / (wordsA.size + wordsB.size);
+    if (dice >= 0.55) return true;
+    // Mesma data exata + mesmo valor + pelo menos 1 palavra relevante em comum
+    if (diffDays === 0 && inter >= 1) return true;
+  }
+
+  return false;
+}
+
+function inferCategoryFromDescription(desc, categoriesList) {
+  const cats = Array.isArray(categoriesList) ? categoriesList : (appData?.categories || []);
+  const norm = normalizeTextForMatch(desc);
+  const rules = [
+    { kw: ['uber', '99app', '99pop', 'cabify', 'combustivel', 'posto', 'shell', 'ipiranga', 'estacionamento', 'passagem', 'rodoviaria', 'onibus', 'metro'], pref: ['Uber', 'Transporte'] },
+    { kw: ['ifood', 'rappi', 'restaurante', 'lanchonete', 'padaria', 'pizzaria', 'burger', 'mcdonald', 'bk ', 'cafe', 'acai', 'sorvete', 'picole', 'churras', 'sushi', 'bar '], pref: ['Alimentação', 'Lazer'] },
+    { kw: ['supermercado', 'mercado', 'atacadao', 'assai', 'carrefour', 'pao de acucar', 'extra', 'hortifruti', 'amazon', 'mercadolivre', 'mercado livre', 'shopee', 'shein', 'magalu', 'americanas', 'renner', 'riachuelo', 'zara'], pref: ['Compras', 'Alimentação'] },
+    { kw: ['farmacia', 'drogaria', 'drogasil', 'pague menos', 'raia', 'ultrafarma', 'panvel', 'hospital', 'clinica', 'laboratorio', 'medico', 'dentista'], pref: ['Farmácia', 'Saúde'] },
+    { kw: ['netflix', 'spotify', 'apple', 'google', 'youtube', 'amazon prime', 'disney', 'hbo', 'max', 'globoplay', 'icloud', 'chatgpt', 'openai', 'cinema', 'ingresso'], pref: ['Assinaturas', 'Lazer', 'Entretenimento'] },
+    { kw: ['energia', 'coelba', 'enel', 'agua', 'embasa', 'sabesp', 'internet', 'vivo', 'claro', 'tim', 'oi ', 'aluguel', 'condominio'], pref: ['Casa', 'Contas'] }
+  ];
+
+  for (const rule of rules) {
+    if (rule.kw.some(k => norm.includes(k))) {
+      for (const p of rule.pref) {
+        const found = cats.find(c => normalizeTextForMatch(c.name) === normalizeTextForMatch(p));
+        if (found) return found.name;
+      }
+    }
+  }
+  const fallback = cats.find(c => c.type === 'SAÍDA') || cats[0];
+  return fallback ? fallback.name : 'Compras';
+}
+
+function detectInvoiceDuplicate(candidate, existingTransactions) {
+  if (!candidate || !Array.isArray(existingTransactions)) return false;
+  return existingTransactions.some(tx => isSameFinancialTransaction(candidate, tx));
+}
+
+function parseBrazilianInvoiceText(rawText, defaultYear, defaultMonthIdx) {
+  const yDef = defaultYear || currentYear || 2026;
+  const mDef = (typeof defaultMonthIdx === 'number' && defaultMonthIdx >= 0 && defaultMonthIdx <= 11) ? defaultMonthIdx : currentMonthIdx;
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const lines = String(rawText || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+  const results = [];
+  let activeDate = `${yDef}-${pad2(mDef + 1)}-01`;
+  let pendingDescLine = '';
+
+  const parseDateToken = (str) => {
+    let m = str.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/);
+    if (m) {
+      const dd = parseInt(m[1], 10);
+      const mm = parseInt(m[2], 10);
+      let yy = m[3] ? parseInt(m[3], 10) : yDef;
+      if (yy < 100) yy += 2000;
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+        return { iso: `${yy}-${pad2(mm)}-${pad2(dd)}`, match: m[0] };
+      }
+    }
+    m = str.match(/\b(\d{1,2})\s+(?:de\s+)?(JAN|FEV|FEB|MAR|ABR|APR|MAI|MAY|JUN|JUL|AGO|AUG|SET|SEP|OUT|OCT|NOV|DEZ|DEC)[A-ZÇ]*/i);
+    if (m) {
+      const dd = parseInt(m[1], 10);
+      const monKey = m[2].toUpperCase().slice(0, 3);
+      const monIdx = PT_MONTH_ABBR_MAP[monKey];
+      if (dd >= 1 && dd <= 31 && typeof monIdx === 'number') {
+        return { iso: `${yDef}-${pad2(monIdx + 1)}-${pad2(dd)}`, match: m[0] };
+      }
+    }
+    if (/\bHOJE\b/i.test(str)) {
+      const now = new Date();
+      return { iso: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`, match: 'HOJE' };
+    }
+    if (/\bONTEM\b/i.test(str)) {
+      const now = new Date(Date.now() - 86400000);
+      return { iso: `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`, match: 'ONTEM' };
+    }
+    return null;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.length < 3 || INVOICE_IGNORE_LINE_REGEX.test(line)) {
+      pendingDescLine = '';
+      continue;
+    }
+
+    const dateFound = parseDateToken(line);
+    if (dateFound) {
+      activeDate = dateFound.iso;
+    }
+
+    const valMatches = [...line.matchAll(/(?:R\$\s*)?([+-]?\s*\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/g)];
+    if (valMatches.length === 0) {
+      const cleanedPending = dateFound ? line.replace(dateFound.match, '').trim() : line;
+      if (cleanedPending.length >= 2 && !/^\d{1,2}:\d{2}$/.test(cleanedPending)) {
+        pendingDescLine = cleanedPending;
+      }
+      continue;
+    }
+
+    const lastValMatch = valMatches[valMatches.length - 1];
+    const rawValStr = lastValMatch[1].replace(/\s+/g, '');
+    const numericVal = parseFloat(rawValStr.replace(/\./g, '').replace(',', '.'));
+    if (isNaN(numericVal) || numericVal <= 0 || numericVal > 999999) {
+      pendingDescLine = '';
+      continue;
+    }
+
+    let desc = line.slice(0, lastValMatch.index).trim();
+    if (dateFound) {
+      desc = desc.replace(dateFound.match, '').trim();
+    }
+    desc = desc.replace(/^[\-\–\—•·|:]+/, '').replace(/R\$\s*$/i, '').trim();
+
+    if ((!desc || desc.length < 2) && pendingDescLine) {
+      desc = pendingDescLine;
+    }
+    pendingDescLine = '';
+
+    if (!desc || desc.length < 2 || INVOICE_IGNORE_LINE_REGEX.test(desc)) continue;
+
+    let installmentLabel = 'À VISTA';
+    let instCurrent = 1;
+    let instTotal = 1;
+    const instMatch = desc.match(/(?:parcela\s*)?(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i);
+    if (instMatch) {
+      const c = parseInt(instMatch[1], 10);
+      const tot = parseInt(instMatch[2], 10);
+      if (tot >= 2 && tot <= 36 && c >= 1 && c <= tot) {
+        instCurrent = c;
+        instTotal = tot;
+        const rem = Math.max(0, tot - c);
+        installmentLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : `PARCELADO: ÚLTIMA`;
+      }
+    }
+
+    const existingTxs = (appData && appData.months && appData.months[mDef]) ? (appData.months[mDef].transactions || []) : [];
+    const candidate = {
+      id: 'scan_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+      date: activeDate,
+      description: desc.slice(0, 90),
+      value: Math.round(numericVal * 100) / 100,
+      category: inferCategoryFromDescription(desc, appData?.categories || []),
+      installment: installmentLabel,
+      instCurrent,
+      instTotal,
+      selected: true,
+      isDuplicate: false
+    };
+    candidate.isDuplicate = detectInvoiceDuplicate(candidate, existingTxs);
+    if (candidate.isDuplicate) candidate.selected = false;
+
+    results.push(candidate);
+  }
+
+  return results;
+}
+
+// =========================================================================
+// GERENCIAMENTO SEGURO DA CHAVE GEMINI VISION API (NUNCA VAI AO SUPABASE)
+// =========================================================================
+function getStoredGeminiApiKey() {
+  try {
+    const sess = sessionStorage.getItem('cf_scan_gemini_key');
+    if (sess && sess.trim()) return sess.trim();
+    const dev = localStorage.getItem('cf_scan_gemini_key_device');
+    if (dev && dev.trim()) return dev.trim();
+  } catch (e) {}
+  return '';
+}
+
+function getStoredGeminiModel() {
+  try {
+    return localStorage.getItem('cf_scan_gemini_model') || sessionStorage.getItem('cf_scan_gemini_model') || 'gemini-2.5-flash';
+  } catch (e) {
+    return 'gemini-2.5-flash';
+  }
+}
+
+function hasGlobalSupabaseVision() {
+  return typeof supabaseClient !== 'undefined' && !!supabaseClient && !!supabaseClient.functions && typeof supabaseClient.functions.invoke === 'function';
+}
+
+function updateScanEngineStatusUI() {
+  const pill = document.getElementById('scanEngineStatusPill');
+  const hint = document.getElementById('scanEngineHintText');
+  const btn = document.getElementById('btnToggleGeminiConfig');
+  const key = (document.getElementById('scanGeminiApiKey')?.value || getStoredGeminiApiKey()).trim();
+  const model = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel();
+  const modelLabel = model === 'gemini-2.5-pro' ? '2.5 Pro' : '2.5 Flash';
+  const globalReady = hasGlobalSupabaseVision();
+
+  if (pill) {
+    if (key) {
+      pill.classList.add('is-gemini');
+      pill.textContent = `⚡ Gemini Vision • Chave Própria (${modelLabel})`;
+    } else if (globalReady) {
+      pill.classList.add('is-gemini');
+      pill.textContent = `☁️ Gemini Vision Global (${modelLabel})`;
+    } else {
+      pill.classList.remove('is-gemini');
+      pill.textContent = '🖥️ OCR Local (Tesseract)';
+    }
+  }
+  if (hint) {
+    if (key) {
+      hint.textContent = 'Usando sua chave local + anti-duplicidade automática';
+    } else if (globalReady) {
+      hint.textContent = 'Ativo para todos os usuários e dispositivos via Supabase (fallback OCR local)';
+    } else {
+      hint.textContent = 'OCR 100% local • Conecte o Supabase ou informe uma chave';
+    }
+  }
+  if (btn) {
+    btn.textContent = (key || globalReady) ? '⚙️ Configurar IA' : '⚡ Ativar Gemini Vision';
+  }
+}
+
+function toggleGeminiConfigPanel() {
+  const panel = document.getElementById('scanGeminiConfigPanel');
+  if (!panel) return;
+  panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
+}
+
+function saveScanGeminiApiKey() {
+  const key = (document.getElementById('scanGeminiApiKey')?.value || '').trim();
+  const remember = !!document.getElementById('scanRememberKeyDevice')?.checked;
+  const model = document.getElementById('scanGeminiModel')?.value || 'gemini-2.5-flash';
+  try {
+    if (key) {
+      sessionStorage.setItem('cf_scan_gemini_key', key);
+      if (remember) localStorage.setItem('cf_scan_gemini_key_device', key);
+      else localStorage.removeItem('cf_scan_gemini_key_device');
+    } else {
+      sessionStorage.removeItem('cf_scan_gemini_key');
+      localStorage.removeItem('cf_scan_gemini_key_device');
+    }
+    sessionStorage.setItem('cf_scan_gemini_model', model);
+    localStorage.setItem('cf_scan_gemini_model', model);
+  } catch (e) {}
+  updateScanEngineStatusUI();
+}
+
+function saveScanSessionApiKey(val) {
+  const el = document.getElementById('scanGeminiApiKey');
+  if (el && typeof val === 'string') el.value = val;
+  saveScanGeminiApiKey();
+}
+
+function clearScanSessionApiKey() {
+  const el = document.getElementById('scanGeminiApiKey');
+  if (el) el.value = '';
+  const chk = document.getElementById('scanRememberKeyDevice');
+  if (chk) chk.checked = false;
+  const resEl = document.getElementById('scanGeminiTestResult');
+  if (resEl) resEl.textContent = '';
+  saveScanGeminiApiKey();
+  showToast('🔑 Chave Gemini Vision removida.', 2200);
+}
+
+async function testGeminiVisionApiKey() {
+  const key = (document.getElementById('scanGeminiApiKey')?.value || '').trim();
+  const model = document.getElementById('scanGeminiModel')?.value || 'gemini-2.5-flash';
+  const resEl = document.getElementById('scanGeminiTestResult');
+  const btn = document.getElementById('btnTestGeminiKey');
+  if (!key) {
+    if (hasGlobalSupabaseVision()) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Testando...'; }
+      if (resEl) { resEl.style.color = 'var(--text-muted)'; resEl.textContent = 'Testando servidor Supabase...'; }
+      try {
+        const { data, error } = await supabaseClient.functions.invoke('scan-invoice', { body: { ping: true } });
+        if (error || !data?.ok) throw new Error(error?.message || data?.error || 'Edge Function não publicada');
+        if (resEl) { resEl.style.color = 'var(--success, #00a868)'; resEl.textContent = '✅ Gemini Vision Global online!'; }
+        showToast('✅ Gemini Vision Global conectado via Supabase!', 2600);
+      } catch (err) {
+        if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = '⚠️ Edge Function offline (' + (err.message || 'não publicada') + ')'; }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Testar'; }
+      }
+      return;
+    }
+    if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = 'Informe uma chave AIzaSy...'; }
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = 'Testando...'; }
+  if (resEl) { resEl.style.color = 'var(--text-muted)'; resEl.textContent = 'Validando chave...'; }
+
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: 'Responda apenas OK' }] }],
+        generationConfig: { maxOutputTokens: 8 }
+      })
+    });
+    if (!r.ok) {
+      const errData = await r.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `HTTP ${r.status}`);
+    }
+    saveScanGeminiApiKey();
+    if (resEl) { resEl.style.color = 'var(--success, #00a868)'; resEl.textContent = '✅ Chave válida e pronta!'; }
+    showToast('✅ Gemini Vision conectado com sucesso!', 2600);
+  } catch (err) {
+    if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = '❌ Falha: ' + (err.message || 'chave inválida'); }
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Testar'; }
+  }
+}
+
+function openInvoiceScannerModal() {
+  const bankSel = document.getElementById('scanTargetBank');
+  if (bankSel && appData && Array.isArray(appData.banks)) {
+    bankSel.innerHTML = '';
+    const sortedBanks = [...appData.banks].sort((a, b) => (b.isCreditCard ? 1 : 0) - (a.isCreditCard ? 1 : 0));
+    sortedBanks.forEach(b => {
+      const opt = document.createElement('option');
+      opt.value = b.name;
+      opt.textContent = b.isCreditCard ? `💳 ${b.name}` : b.name;
+      bankSel.appendChild(opt);
+    });
+  }
+
+  const keyEl = document.getElementById('scanGeminiApiKey');
+  const chkEl = document.getElementById('scanRememberKeyDevice');
+  const modEl = document.getElementById('scanGeminiModel');
+  const savedKey = getStoredGeminiApiKey();
+  if (keyEl) keyEl.value = savedKey;
+  if (chkEl) {
+    try { chkEl.checked = !!localStorage.getItem('cf_scan_gemini_key_device'); } catch (e) {}
+  }
+  if (modEl) modEl.value = getStoredGeminiModel();
+  const resEl = document.getElementById('scanGeminiTestResult');
+  if (resEl) resEl.textContent = '';
+  const cfgPanel = document.getElementById('scanGeminiConfigPanel');
+  if (cfgPanel) cfgPanel.style.display = 'none';
+  updateScanEngineStatusUI();
+
+  scannedInvoiceCandidates = [];
+  queuedInvoiceFiles = [];
+  isInvoiceScanning = false;
+
+  const staging = document.getElementById('scanStagingSection');
+  if (staging) staging.style.display = 'none';
+  const prog = document.getElementById('invoiceScanProgressWrap');
+  if (prog) prog.style.display = 'none';
+  const fileIn = document.getElementById('invoiceFileInput');
+  if (fileIn) fileIn.value = '';
+  renderInvoiceQueue();
+
+  switchInvoiceScanMode('image');
+  openModal('modalInvoiceScanner');
+}
+
+function switchInvoiceScanMode(mode) {
+  document.querySelectorAll('#scanModeTabs .segmented-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-scanmode') === mode);
+  });
+  const imgPane = document.getElementById('scanImagePane');
+  const txtPane = document.getElementById('scanTextPane');
+  if (imgPane) imgPane.style.display = (mode === 'image') ? 'block' : 'none';
+  if (txtPane) txtPane.style.display = (mode === 'text') ? 'block' : 'none';
+}
+
+function onInvoiceDragOver(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const dz = document.getElementById('invoiceDropZone');
+  if (dz) dz.classList.add('is-dragover');
+}
+
+function onInvoiceDragLeave(e) {
+  const dz = document.getElementById('invoiceDropZone');
+  if (dz) dz.classList.remove('is-dragover');
+}
+
+function onInvoiceDrop(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  onInvoiceDragLeave(e);
+  const files = e && e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+  if (files.length > 0) addInvoiceFilesToQueue(files);
+}
+
+function handleInvoiceFileSelect(e) {
+  const files = e && e.target && e.target.files ? Array.from(e.target.files) : [];
+  if (files.length > 0) addInvoiceFilesToQueue(files);
+  if (e && e.target) e.target.value = '';
+}
+
+function setInvoiceScanProgress(pct, label) {
+  const wrap = document.getElementById('invoiceScanProgressWrap');
+  const bar = document.getElementById('invoiceScanProgressBar');
+  const pctEl = document.getElementById('invoiceScanProgressPct');
+  const lblEl = document.getElementById('invoiceScanProgressLabel');
+  if (wrap) wrap.style.display = 'block';
+  if (bar) bar.style.width = `${Math.min(100, Math.max(0, Math.round(pct)))}%`;
+  if (pctEl) pctEl.textContent = `${Math.min(100, Math.max(0, Math.round(pct)))}%`;
+  if (lblEl && label) lblEl.textContent = label;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => resolve(ev.target.result);
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo de imagem.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderInvoiceQueue() {
+  const wrap = document.getElementById('invoiceQueueWrap');
+  const grid = document.getElementById('invoiceQueueGrid');
+  const countLbl = document.getElementById('invoiceQueueCountLabel');
+  const addBtn = document.getElementById('btnAddMorePrints');
+  const runBtn = document.getElementById('btnRunInvoiceBatchScan');
+  const dz = document.getElementById('invoiceDropZone');
+
+  if (!wrap || !grid) return;
+
+  if (queuedInvoiceFiles.length === 0) {
+    wrap.style.display = 'none';
+    if (dz) dz.style.display = 'flex';
+    return;
+  }
+
+  wrap.style.display = 'flex';
+  if (dz) dz.style.display = queuedInvoiceFiles.length >= MAX_INVOICE_FILES ? 'none' : 'flex';
+  if (countLbl) {
+    countLbl.textContent = `${queuedInvoiceFiles.length}/${MAX_INVOICE_FILES} ${queuedInvoiceFiles.length === 1 ? 'print selecionado' : 'prints selecionados'}`;
+  }
+  if (addBtn) {
+    addBtn.style.display = queuedInvoiceFiles.length >= MAX_INVOICE_FILES ? 'none' : 'inline-flex';
+    addBtn.disabled = isInvoiceScanning;
+  }
+  if (runBtn) {
+    runBtn.disabled = isInvoiceScanning || queuedInvoiceFiles.length === 0;
+    runBtn.textContent = isInvoiceScanning
+      ? 'Analisando...'
+      : `Analisar ${queuedInvoiceFiles.length} ${queuedInvoiceFiles.length === 1 ? 'Print' : 'Prints'}`;
+  }
+
+  grid.innerHTML = '';
+  queuedInvoiceFiles.forEach((entry, idx) => {
+    const card = document.createElement('div');
+    card.className = `invoice-queue-card is-${entry.status || 'pending'}`;
+    let statusLabel = 'Na fila';
+    if (entry.status === 'scanning') statusLabel = 'Lendo...';
+    else if (entry.status === 'done') statusLabel = `${entry.count || 0} ${entry.count === 1 ? 'item' : 'itens'}`;
+    else if (entry.status === 'error') statusLabel = 'Erro na leitura';
+
+    card.innerHTML = `
+      <img src="${entry.dataUrl}" alt="Print ${idx + 1}" class="invoice-queue-thumb">
+      ${!isInvoiceScanning ? `<button type="button" class="invoice-queue-remove" onclick="removeQueuedInvoiceFile('${escapeJsStr(entry.id)}')" title="Remover print">&times;</button>` : ''}
+      <span class="invoice-queue-name" title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</span>
+      <span class="invoice-queue-status">${escapeHtml(statusLabel)}</span>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+async function addInvoiceFilesToQueue(fileList) {
+  if (isInvoiceScanning) {
+    showToast('⏳ Aguarde a análise atual terminar para adicionar novos prints.', 2600);
+    return;
+  }
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  const remainingSlots = MAX_INVOICE_FILES - queuedInvoiceFiles.length;
+  if (remainingSlots <= 0) {
+    showToast(`⚠️ Limite máximo de ${MAX_INVOICE_FILES} prints atingido. Remova um print para adicionar outro.`, 3200);
+    return;
+  }
+
+  let skippedOverflow = 0;
+  let invalidCount = 0;
+  let addedCount = 0;
+
+  for (const file of files) {
+    if (queuedInvoiceFiles.length >= MAX_INVOICE_FILES) {
+      skippedOverflow++;
+      continue;
+    }
+    if (!file || !ALLOWED_INVOICE_MIMES.includes((file.type || '').toLowerCase())) {
+      invalidCount++;
+      continue;
+    }
+    if (file.size > MAX_INVOICE_FILE_BYTES) {
+      invalidCount++;
+      continue;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      queuedInvoiceFiles.push({
+        id: 'qimg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        file,
+        name: file.name || `print-${queuedInvoiceFiles.length + 1}.png`,
+        mimeType: file.type || 'image/png',
+        size: file.size,
+        dataUrl,
+        status: 'pending',
+        count: 0
+      });
+      addedCount++;
+    } catch (e) {
+      invalidCount++;
+    }
+  }
+
+  renderInvoiceQueue();
+
+  const statusEl = document.getElementById('invoiceScanStatusText');
+  if (statusEl && addedCount > 0) {
+    statusEl.textContent = 'Clique em "Analisar" ou adicione mais prints';
+  }
+
+  if (skippedOverflow > 0) {
+    showToast(`⚠️ Máximo de ${MAX_INVOICE_FILES} prints por análise. ${skippedOverflow} imagem(ns) extra(s) ignorada(s).`, 3400);
+  } else if (invalidCount > 0) {
+    showToast(`⚠️ ${invalidCount} arquivo(s) ignorado(s) (apenas PNG, JPG ou WEBP até 12MB).`, 3200);
+  }
+}
+
+function removeQueuedInvoiceFile(fileId) {
+  if (isInvoiceScanning) return;
+  queuedInvoiceFiles = queuedInvoiceFiles.filter(f => f.id !== fileId);
+  renderInvoiceQueue();
+}
+
+function clearQueuedInvoiceFiles() {
+  if (isInvoiceScanning) return;
+  queuedInvoiceFiles = [];
+  scannedInvoiceCandidates = [];
+  const prog = document.getElementById('invoiceScanProgressWrap');
+  if (prog) prog.style.display = 'none';
+  const staging = document.getElementById('scanStagingSection');
+  if (staging) staging.style.display = 'none';
+  renderInvoiceQueue();
+}
+
+// Deduplicação inteligente entre os prints do mesmo lote (sobreposição de rolagem)
+function deduplicateBatchCandidates(candidatesList) {
+  const unique = [];
+  let overlapRemoved = 0;
+
+  for (const cand of (candidatesList || [])) {
+    const alreadyInBatch = unique.some(prev => isSameFinancialTransaction(cand, prev));
+    if (alreadyInBatch) {
+      overlapRemoved++;
+      continue;
+    }
+    unique.push(cand);
+  }
+  return { unique, overlapRemoved };
+}
+
+function loadTesseractLazy() {
+  if (typeof window !== 'undefined' && window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (_tesseractLoadPromise) return _tesseractLoadPromise;
+  _tesseractLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    script.async = true;
+    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Tesseract não inicializou'));
+    script.onerror = () => {
+      _tesseractLoadPromise = null;
+      reject(new Error('Não foi possível carregar o motor OCR local. Verifique sua internet ou use "Colar Texto".'));
+    };
+    document.head.appendChild(script);
+  });
+  return _tesseractLoadPromise;
+}
+
+function preprocessInvoiceCanvas(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const scale = img.width < 1100 ? Math.min(2, 1400 / Math.max(1, img.width)) : 1;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      let lumSum = 0;
+      const step = 16;
+      let samples = 0;
+      for (let i = 0; i < d.length; i += 4 * step) {
+        lumSum += (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        samples++;
+      }
+      const isDarkScreenshot = samples > 0 && (lumSum / samples) < 120;
+
+      for (let i = 0; i < d.length; i += 4) {
+        let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (isDarkScreenshot) gray = 255 - gray;
+        gray = Math.min(255, Math.max(0, (gray - 128) * 1.35 + 128));
+        d[i] = d[i + 1] = d[i + 2] = gray;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function mapAiParsedItemsToCandidates(parsed) {
+  if (!Array.isArray(parsed)) return [];
+  const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
+  const validCatMap = new Map((appData?.categories || []).map(c => [normalizeTextForMatch(c.name), c.name]));
+
+  return parsed.filter(x => x && x.description && parseFloat(x.value) > 0).map((x, idx) => {
+    const val = Math.round(parseFloat(x.value) * 100) / 100;
+    const rawInst = String(x.installment || 'À VISTA').trim();
+    let instLabel = 'À VISTA';
+    let instCurrent = 1;
+    let instTotal = 1;
+    const im = rawInst.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+    if (im) {
+      instCurrent = parseInt(im[1], 10);
+      instTotal = parseInt(im[2], 10);
+      const rem = Math.max(0, instTotal - instCurrent);
+      instLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'PARCELADO: ÚLTIMA';
+    }
+    const aiCatMatch = validCatMap.get(normalizeTextForMatch(x.category || ''));
+    const cand = {
+      id: 'ai_' + Date.now() + '_' + idx,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? x.date : `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
+      description: String(x.description).trim().slice(0, 90),
+      value: val,
+      category: aiCatMatch || inferCategoryFromDescription(x.description, appData?.categories || []),
+      installment: instLabel,
+      instCurrent,
+      instTotal,
+      selected: true,
+      isDuplicate: false
+    };
+    cand.isDuplicate = detectInvoiceDuplicate(cand, existingTxs);
+    if (cand.isDuplicate) cand.selected = false;
+    return cand;
+  });
+}
+
+// Chama a Supabase Edge Function "scan-invoice" (chave GEMINI_API_KEY protegida no servidor para todos os usuários)
+async function scanInvoiceBatchViaSupabaseEdge(entries) {
+  if (!hasGlobalSupabaseVision()) {
+    throw new Error('SUPABASE_UNAVAILABLE');
+  }
+  const m = appData.months[currentMonthIdx];
+  const userCats = (appData?.categories || []).filter(c => c.type === 'SAÍDA' || !c.type).map(c => c.name);
+  const preferredModel = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel() || 'gemini-2.5-flash';
+
+  const images = entries.map(entry => ({
+    mimeType: entry.mimeType || 'image/png',
+    base64: (entry.dataUrl || '').split(',')[1] || ''
+  })).filter(i => i.base64);
+
+  const { data, error } = await supabaseClient.functions.invoke('scan-invoice', {
+    body: {
+      images,
+      monthName: m.name,
+      year: currentYear,
+      categories: userCats,
+      model: preferredModel
+    }
+  });
+
+  if (error) {
+    throw new Error(error.message || 'EDGE_FUNCTION_ERROR');
+  }
+  if (!data || !data.ok) {
+    throw new Error((data && data.error) || 'EDGE_FUNCTION_ERROR');
+  }
+  return mapAiParsedItemsToCandidates(data.items || []);
+}
+
+async function scanInvoiceBatchWithGeminiVision(entries, apiKey) {
+  const m = appData.months[currentMonthIdx];
+  const userCats = (appData?.categories || []).filter(c => c.type === 'SAÍDA' || !c.type).map(c => c.name);
+  const catListStr = userCats.length > 0 ? userCats.join(', ') : 'Alimentação, Uber, Compras, Farmácia, Lazer, Casa';
+  const preferredModel = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel() || 'gemini-2.5-flash';
+
+  const prompt = `Você receberá ${entries.length} print(s) em sequência de uma fatura de cartão/extrato bancário brasileiro (mês de referência: ${m.name}/${currentYear}).
+REGRAS OBRIGATÓRIAS:
+1. Extraia TODAS as compras/despesas visíveis nos prints.
+2. Elimine duplicações causadas por sobreposição de rolagem entre um print e outro.
+3. Ignore totais da fatura, limites, datas de vencimento, pagamentos de fatura, estornos/créditos e cabeçalhos.
+4. Escolha a categoria mais adequada EXCLUSIVAMENTE desta lista do usuário: [${catListStr}].
+5. Retorne APENAS um JSON array válido no formato:
+[{"date":"YYYY-MM-DD","description":"Nome Limpo do Estabelecimento","value":123.45,"installment":"À VISTA ou X/Y","category":"Categoria da lista"}]`;
+
+  const parts = [{ text: prompt }];
+  entries.forEach(entry => {
+    const base64 = (entry.dataUrl || '').split(',')[1] || '';
+    if (base64) {
+      parts.push({ inline_data: { mime_type: entry.mimeType || 'image/png', data: base64 } });
+    }
+  });
+
+  const modelsToTry = preferredModel === 'gemini-2.5-pro'
+    ? ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash']
+    : ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+  let lastErr = null;
+  let json = null;
+
+  for (const modelName of modelsToTry) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1
+          }
+        })
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        lastErr = new Error(errBody?.error?.message || `HTTP ${res.status}`);
+        if (res.status === 404 || res.status === 429 || res.status >= 500) continue;
+        throw lastErr;
+      }
+      json = await res.json();
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+
+  if (!json) throw lastErr || new Error('Falha na API Gemini Vision.');
+
+  const rawTextOut = (json?.candidates?.[0]?.content?.parts?.[0]?.text || '[]')
+    .replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+  const parsed = JSON.parse(rawTextOut);
+  return mapAiParsedItemsToCandidates(parsed);
+}
+
+async function analyzeQueuedInvoiceFiles() {
+  if (isInvoiceScanning || queuedInvoiceFiles.length === 0) return;
+
+  isInvoiceScanning = true;
+  renderInvoiceQueue();
+
+  const statusEl = document.getElementById('invoiceScanStatusText');
+  if (statusEl) statusEl.textContent = `Analisando ${queuedInvoiceFiles.length} print(s)...`;
+
+  const personalApiKey = (document.getElementById('scanGeminiApiKey')?.value || getStoredGeminiApiKey()).trim();
+  const totalFiles = queuedInvoiceFiles.length;
+  let allExtracted = [];
+  let usedEngine = 'ocr';
+
+  try {
+    // 1) Se o usuário informou chave própria, usa direto; caso contrário tenta o proxy global seguro no Supabase
+    if (personalApiKey) {
+      queuedInvoiceFiles.forEach(f => { f.status = 'scanning'; });
+      renderInvoiceQueue();
+      setInvoiceScanProgress(35, `Analisando ${totalFiles} print(s) com Gemini Vision...`);
+      allExtracted = await scanInvoiceBatchWithGeminiVision(queuedInvoiceFiles, personalApiKey);
+      queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
+      setInvoiceScanProgress(100, `Leitura Gemini Vision concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
+      usedEngine = 'gemini-byok';
+    } else if (hasGlobalSupabaseVision()) {
+      queuedInvoiceFiles.forEach(f => { f.status = 'scanning'; });
+      renderInvoiceQueue();
+      setInvoiceScanProgress(35, `Analisando ${totalFiles} print(s) via Gemini Vision Global...`);
+      try {
+        allExtracted = await scanInvoiceBatchViaSupabaseEdge(queuedInvoiceFiles);
+        queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
+        setInvoiceScanProgress(100, `Leitura Gemini Vision Global concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
+        usedEngine = 'gemini-global';
+      } catch (edgeErr) {
+        console.warn('Edge Function scan-invoice indisponível, usando fallback OCR local:', edgeErr);
+        showToast('ℹ️ Gemini Global ainda não publicado no Supabase — usando OCR local automaticamente.', 3400);
+        usedEngine = 'ocr';
+      }
+    }
+
+    // 2) Fallback automático para OCR 100% local (Tesseract.js) se não usou Gemini
+    if (usedEngine === 'ocr') {
+      setInvoiceScanProgress(8, 'Carregando motor OCR local...');
+      const Tesseract = await loadTesseractLazy();
+
+      for (let i = 0; i < totalFiles; i++) {
+        const entry = queuedInvoiceFiles[i];
+        entry.status = 'scanning';
+        renderInvoiceQueue();
+
+        const basePct = (i / totalFiles) * 92 + 5;
+        const slicePct = 92 / totalFiles;
+
+        try {
+          setInvoiceScanProgress(basePct, `Print ${i + 1}/${totalFiles} • Otimizando contraste...`);
+          const cleanDataUrl = await preprocessInvoiceCanvas(entry.dataUrl);
+          const res = await Tesseract.recognize(cleanDataUrl, 'por', {
+            logger: (m) => {
+              if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                setInvoiceScanProgress(
+                  basePct + m.progress * slicePct,
+                  `Print ${i + 1}/${totalFiles} • Lendo lançamentos (local)...`
+                );
+              }
+            }
+          });
+          const items = parseBrazilianInvoiceText(res?.data?.text || '', currentYear, currentMonthIdx);
+          entry.status = 'done';
+          entry.count = items.length;
+          allExtracted.push(...items);
+        } catch (fileErr) {
+          console.error(`Erro no print ${i + 1}:`, fileErr);
+          entry.status = 'error';
+          entry.count = 0;
+        }
+        renderInvoiceQueue();
+      }
+      setInvoiceScanProgress(100, `Leitura OCR concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
+    }
+
+    const { unique, overlapRemoved } = deduplicateBatchCandidates(allExtracted);
+    const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
+    unique.forEach(item => {
+      item.isDuplicate = detectInvoiceDuplicate(item, existingTxs);
+      if (item.isDuplicate) item.selected = false;
+    });
+
+    scannedInvoiceCandidates = unique;
+    const dupCount = unique.filter(i => i.isDuplicate).length;
+
+    if (statusEl) {
+      statusEl.textContent = unique.length > 0
+        ? `${unique.length - dupCount} novo(s)${dupCount > 0 ? ` • ${dupCount} repetido(s)` : ''}${overlapRemoved > 0 ? ` • ${overlapRemoved} sobreposição(ões)` : ''}`
+        : 'Nenhum lançamento detectado — verifique o recorte ou use "Colar Texto".';
+    }
+
+    renderScannedStagingList();
+    if (unique.length === 0) {
+      showToast('⚠️ Nenhum valor reconhecido nos prints. Você pode adicionar manualmente ou usar "Colar Texto".', 3800);
+    } else if (overlapRemoved > 0 || dupCount > 0) {
+      showToast(`🛡️ ${unique.length - dupCount} novo(s) pronto(s) • ${dupCount + overlapRemoved} repetido(s) bloqueado(s).`, 3600);
+    }
+  } catch (err) {
+    console.error('Erro ao analisar prints da fatura:', err);
+    queuedInvoiceFiles.forEach(f => { if (f.status === 'scanning') f.status = 'error'; });
+    if (statusEl) statusEl.textContent = 'Erro na leitura das imagens.';
+    showToast('⚠️ ' + (err.message || 'Erro ao ler os prints.'), 3800);
+  } finally {
+    isInvoiceScanning = false;
+    renderInvoiceQueue();
+  }
+}
+
+async function processInvoiceImageFile(file) {
+  await addInvoiceFilesToQueue([file]);
+}
+
+function parsePastedInvoiceText() {
+  const raw = document.getElementById('invoiceRawTextInput')?.value || '';
+  if (!raw.trim()) {
+    showToast('⚠️ Cole o texto da fatura antes de analisar.', 2500);
+    return;
+  }
+  const parsed = parseBrazilianInvoiceText(raw, currentYear, currentMonthIdx);
+  const { unique } = deduplicateBatchCandidates(parsed);
+  scannedInvoiceCandidates = unique;
+  renderScannedStagingList();
+  if (scannedInvoiceCandidates.length === 0) {
+    showToast('⚠️ Nenhum valor no formato brasileiro (ex: 45,90) foi encontrado.', 3200);
+  }
+}
+
+function renderScannedStagingList() {
+  const sec = document.getElementById('scanStagingSection');
+  const listEl = document.getElementById('scanStagingList');
+  const badgeEl = document.getElementById('scanDetectedCountBadge');
+  const dedupBanner = document.getElementById('scanDedupBanner');
+  const dedupBannerText = document.getElementById('scanDedupBannerText');
+  const hideDup = !!document.getElementById('scanHideDuplicatesToggle')?.checked;
+  if (!sec || !listEl) return;
+
+  sec.style.display = 'block';
+  const dupCount = scannedInvoiceCandidates.filter(i => i.isDuplicate).length;
+  const newCount = scannedInvoiceCandidates.length - dupCount;
+
+  if (badgeEl) {
+    badgeEl.textContent = dupCount > 0
+      ? `${newCount} novos • ${dupCount} repetidos`
+      : `${scannedInvoiceCandidates.length} ${scannedInvoiceCandidates.length === 1 ? 'item' : 'itens'}`;
+  }
+
+  if (dedupBanner && dedupBannerText) {
+    if (dupCount > 0) {
+      dedupBanner.style.display = 'flex';
+      dedupBannerText.textContent = `🛡️ ${dupCount} lançamento${dupCount > 1 ? 's repetidos já existem' : ' repetido já existe'} neste mês e não ${dupCount > 1 ? 'serão duplicados' : 'será duplicado'}.`;
+    } else {
+      dedupBanner.style.display = 'none';
+    }
+  }
+
+  listEl.innerHTML = '';
+
+  const catOptionsHtml = (selectedCat) => (appData?.categories || []).map(c =>
+    `<option value="${escapeHtml(c.name)}" ${c.name === selectedCat ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+  ).join('');
+
+  const visibleItems = scannedInvoiceCandidates
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => !(hideDup && item.isDuplicate));
+
+  if (visibleItems.length === 0) {
+    listEl.innerHTML = dupCount > 0
+      ? '<div class="empty-fixed-state" style="padding: 16px;">Todos os lançamentos destes prints já estão lançados neste mês. Nenhum item novo para importar.</div>'
+      : '<div class="empty-fixed-state" style="padding: 16px;">Nenhum item detectado ainda. Clique em "+ Item manual" ou envie outros prints.</div>';
+  } else {
+    visibleItems.forEach(({ item, idx }) => {
+      const row = document.createElement('div');
+      row.className = `scan-item-row ${item.selected ? 'is-selected' : ''} ${item.isDuplicate ? 'is-duplicate' : ''}`;
+      row.innerHTML = `
+        <div class="scan-item-top">
+          <input type="checkbox" ${item.selected ? 'checked' : ''} ${item.isDuplicate ? 'disabled title="Bloqueado: lançamento já existe neste mês"' : ''} onchange="updateScannedItemField(${idx}, 'selected', this.checked)" aria-label="Selecionar item">
+          <input type="text" class="form-control scan-desc-input" value="${escapeHtml(item.description)}" onchange="updateScannedItemField(${idx}, 'description', this.value)" placeholder="Descrição">
+          <input type="number" step="0.01" class="form-control font-mono scan-val-input" value="${(parseFloat(item.value) || 0).toFixed(2)}" onchange="updateScannedItemField(${idx}, 'value', parseFloat(this.value) || 0)">
+          <button type="button" class="btn-icon" style="color: var(--danger);" onclick="removeScannedItem(${idx})" title="Remover">&times;</button>
+        </div>
+        <div class="scan-item-bottom">
+          <input type="date" class="form-control scan-date-input" value="${escapeHtml(item.date)}" onchange="updateScannedItemField(${idx}, 'date', this.value)">
+          <select class="form-control scan-cat-select" onchange="updateScannedItemField(${idx}, 'category', this.value)">
+            ${catOptionsHtml(item.category)}
+          </select>
+          <span class="badge ${item.instTotal > 1 ? 'badge-primary' : 'badge-fixed-regular'}">${item.instTotal > 1 ? `${item.instCurrent}/${item.instTotal}` : 'À VISTA'}</span>
+          ${item.isDuplicate ? '<span class="badge badge-warning" title="Já existe um lançamento idêntico ou semelhante neste mês">Já lançado (bloqueado)</span>' : ''}
+        </div>
+      `;
+      listEl.appendChild(row);
+    });
+  }
+
+  updateScannedSelectionSummary();
+}
+
+function updateScannedItemField(idx, field, val) {
+  if (!scannedInvoiceCandidates[idx]) return;
+  if (field === 'selected' && scannedInvoiceCandidates[idx].isDuplicate) {
+    scannedInvoiceCandidates[idx].selected = false;
+    return;
+  }
+  scannedInvoiceCandidates[idx][field] = val;
+  if (field === 'description' || field === 'value' || field === 'date') {
+    const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
+    const isDup = detectInvoiceDuplicate(scannedInvoiceCandidates[idx], existingTxs);
+    scannedInvoiceCandidates[idx].isDuplicate = isDup;
+    if (isDup) scannedInvoiceCandidates[idx].selected = false;
+    renderScannedStagingList();
+    return;
+  }
+  updateScannedSelectionSummary();
+}
+
+function removeScannedItem(idx) {
+  scannedInvoiceCandidates.splice(idx, 1);
+  renderScannedStagingList();
+}
+
+function toggleAllScannedItems(onlyNonDuplicate = true) {
+  scannedInvoiceCandidates.forEach(item => {
+    item.selected = !item.isDuplicate;
+  });
+  renderScannedStagingList();
+}
+
+function addManualScannedRow() {
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fallbackCat = (appData?.categories?.find(c => c.type === 'SAÍDA') || appData?.categories?.[0])?.name || 'Compras';
+  scannedInvoiceCandidates.push({
+    id: 'manual_' + Date.now(),
+    date: `${currentYear}-${pad2(currentMonthIdx + 1)}-01`,
+    description: 'Nova Compra Fatura',
+    value: 0,
+    category: fallbackCat,
+    installment: 'À VISTA',
+    instCurrent: 1,
+    instTotal: 1,
+    selected: true,
+    isDuplicate: false
+  });
+  renderScannedStagingList();
+}
+
+function updateScannedSelectionSummary() {
+  const selected = scannedInvoiceCandidates.filter(i => i.selected && !i.isDuplicate && (parseFloat(i.value) || 0) > 0);
+  const sum = selected.reduce((acc, i) => acc + (parseFloat(i.value) || 0), 0);
+  const sumEl = document.getElementById('scanSelectedSummary');
+  const totEl = document.getElementById('scanSelectedTotal');
+  const btn = document.getElementById('btnConfirmImportScanned');
+  if (sumEl) sumEl.textContent = `${selected.length} ${selected.length === 1 ? 'novo selecionado' : 'novos selecionados'}`;
+  if (totEl) totEl.textContent = formatBRL(sum);
+  if (btn) {
+    btn.disabled = selected.length === 0;
+    btn.textContent = selected.length > 0 ? `Importar (${selected.length})` : 'Nada Novo p/ Importar';
+  }
+}
+
+function confirmImportScannedTransactions() {
+  const selected = scannedInvoiceCandidates.filter(i => i.selected && !i.isDuplicate && (parseFloat(i.value) || 0) > 0);
+  if (selected.length === 0) {
+    showToast('⚠️ Nenhum lançamento novo selecionado para importar.', 2600);
+    return;
+  }
+
+  const bank = document.getElementById('scanTargetBank')?.value || (appData.banks.find(b => b.isCreditCard)?.name || 'Nubank');
+  const author = document.getElementById('scanTargetAuthor')?.value || 'USUÁRIO';
+  const m = appData.months[currentMonthIdx];
+  if (!m.transactions) m.transactions = [];
+
+  let importedCount = 0;
+  let blockedDupCount = 0;
+
+  // Barreira final anti-duplicidade antes de persistir no cofre e no Supabase
+  selected.forEach((item, idx) => {
+    if (detectInvoiceDuplicate(item, m.transactions)) {
+      blockedDupCount++;
+      return;
+    }
+    const isInst = item.instTotal > 1;
+    const descClean = item.description.trim();
+    m.transactions.push({
+      id: 'tx_scan_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+      date: item.date || `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
+      type: 'SAÍDA',
+      description: descClean,
+      value: Math.round(parseFloat(item.value) * 100) / 100,
+      category: item.category || 'Compras',
+      bank,
+      installment: item.installment || 'À VISTA',
+      isInstallment: isInst,
+      installmentIndex: isInst ? item.instCurrent : undefined,
+      installmentTotal: isInst ? item.instTotal : undefined,
+      author,
+      importHash: computeImportFingerprint(item)
+    });
+    importedCount++;
+  });
+
+  // Libera imagens da memória imediatamente — zero upload de imagem ao Supabase
+  queuedInvoiceFiles = [];
+  scannedInvoiceCandidates = [];
+  closeModal('modalInvoiceScanner');
+
+  if (importedCount > 0) {
+    persistData();
+    showToast(
+      blockedDupCount > 0
+        ? `✅ ${importedCount} importada(s) para ${bank} (${blockedDupCount} repetida(s) bloqueada(s)).`
+        : `✅ ${importedCount} movimentação(ões) importada(s) para ${bank}!`,
+      3400
+    );
+  } else {
+    showToast('🛡️ Todos os itens selecionados já existiam neste mês. Nenhuma duplicidade criada.', 3400);
+  }
+}
+
+// Suporte global a Ctrl+V (colar múltiplos prints em sequência até 5 quando o modal estiver aberto)
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+  document.addEventListener('paste', (e) => {
+    const modal = document.getElementById('modalInvoiceScanner');
+    if (!modal || !modal.classList || !modal.classList.contains('open')) return;
+    const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+    const imgFiles = items
+      .filter(it => it.type && it.type.startsWith('image/'))
+      .map(it => it.getAsFile())
+      .filter(Boolean);
+    if (imgFiles.length > 0) {
+      e.preventDefault();
+      switchInvoiceScanMode('image');
+      addInvoiceFilesToQueue(imgFiles);
+    }
+  });
 }
 
 // ==========================================
