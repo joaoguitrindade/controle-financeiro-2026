@@ -10679,7 +10679,7 @@ function getDateDiffDays(dateA, dateB) {
 function computeImportFingerprint(item) {
   const valCents = Math.round((parseFloat(item?.value) || 0) * 100);
   const merch = normalizeMerchantForDedup(item?.description || '');
-  const inst = (item?.instTotal > 1) ? `${item.instCurrent}/${item.instTotal}` : (item?.installmentIndex && item?.installmentTotal ? `${item.installmentIndex}/${item.installmentTotal}` : '1/1');
+  const inst = (item?.instTotal > 1) ? `${item.instCurrent}/${item.instTotal}` : (item?.installmentIndex && (item?.installmentCount || item?.installmentTotal) ? `${item.installmentIndex}/${item.installmentTotal}` : '1/1');
   return `${item?.date || ''}|${valCents}|${inst}|${merch.slice(0, 40)}`;
 }
 
@@ -10698,8 +10698,8 @@ function isSameFinancialTransaction(cand, ref) {
 
   // 2) Diferença de data: tolera ±1 dia (autorização vs processamento bancário) ou mesmo mês se parcela coincidir
   const diffDays = getDateDiffDays(cand.date, ref.date);
-  const sameInstallment = (cand.instTotal > 1 && ref.installmentTotal > 1 &&
-    cand.instCurrent === ref.installmentIndex && cand.instTotal === ref.installmentTotal);
+  const sameInstallment = (cand.instTotal > 1 && (ref.installmentCount || ref.installmentTotal) > 1 &&
+    cand.instCurrent === ref.installmentIndex && cand.instTotal === (ref.installmentCount || ref.installmentTotal));
 
   if (diffDays !== null && diffDays > 2 && !sameInstallment) {
     // Ainda verifica se a descrição é idêntica dentro do mesmo mês (ex: data genérica dia 01)
@@ -10819,6 +10819,15 @@ function parseBrazilianInvoiceText(rawText, defaultYear, defaultMonthIdx) {
 
     const valMatches = [...line.matchAll(/(?:R\$\s*)?([+-]?\s*\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/g)];
     if (valMatches.length === 0) {
+      // Se esta linha for apenas um subtítulo de parcela logo abaixo do lançamento anterior (ex: Nubank "Parcela 2/6" ou "em 6x")
+      const subInst = extractInstallmentDetails(line, '', null, null, line);
+      if (subInst.isInstallment && results.length > 0 && results[results.length - 1].instTotal <= 1) {
+        const prev = results[results.length - 1];
+        prev.instCurrent = subInst.instCurrent;
+        prev.instTotal = subInst.instTotal;
+        prev.installment = subInst.installmentLabel;
+        continue;
+      }
       const cleanedPending = dateFound ? line.replace(dateFound.match, '').trim() : line;
       if (cleanedPending.length >= 2 && !/^\d{1,2}:\d{2}$/.test(cleanedPending)) {
         pendingDescLine = cleanedPending;
@@ -10847,31 +10856,19 @@ function parseBrazilianInvoiceText(rawText, defaultYear, defaultMonthIdx) {
 
     if (!desc || desc.length < 2 || INVOICE_IGNORE_LINE_REGEX.test(desc)) continue;
 
-    let installmentLabel = 'À VISTA';
-    let instCurrent = 1;
-    let instTotal = 1;
-    const instMatch = desc.match(/(?:parcela\s*)?(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i);
-    if (instMatch) {
-      const c = parseInt(instMatch[1], 10);
-      const tot = parseInt(instMatch[2], 10);
-      if (tot >= 2 && tot <= 36 && c >= 1 && c <= tot) {
-        instCurrent = c;
-        instTotal = tot;
-        const rem = Math.max(0, tot - c);
-        installmentLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : `PARCELADO: ÚLTIMA`;
-      }
-    }
+    const afterValText = line.slice(lastValMatch.index + lastValMatch[0].length).trim();
+    const instInfo = extractInstallmentDetails(afterValText, desc, null, null, `${desc} ${afterValText}`, activeDate);
 
     const existingTxs = (appData && appData.months && appData.months[mDef]) ? (appData.months[mDef].transactions || []) : [];
     const candidate = {
       id: 'scan_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
       date: activeDate,
-      description: desc.slice(0, 90),
+      description: instInfo.cleanDesc,
       value: Math.round(numericVal * 100) / 100,
-      category: inferCategoryFromDescription(desc, appData?.categories || []),
-      installment: installmentLabel,
-      instCurrent,
-      instTotal,
+      category: inferCategoryFromDescription(instInfo.cleanDesc, appData?.categories || []),
+      installment: instInfo.installmentLabel,
+      instCurrent: instInfo.instCurrent,
+      instTotal: instInfo.instTotal,
       selected: true,
       isDuplicate: false
     };
@@ -11225,6 +11222,87 @@ function lockCloudVisionQuota(retryAfterSeconds) {
   } catch (e) {}
 }
 
+function stripDateTokensForInstallment(text, dateIso) {
+  let s = String(text || '');
+  s = s.replace(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g, ' ');
+  s = s.replace(/^\s*\d{1,2}\/\d{1,2}\b(?=\s+\S)/g, ' ');
+  if (dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)) {
+    const parts = dateIso.split('-');
+    const mm = parts[1], dd = parts[2];
+    const ddNoZero = String(parseInt(dd, 10));
+    const mmNoZero = String(parseInt(mm, 10));
+    const dateRegex = new RegExp(`\\b(?:${dd}|${ddNoZero})\\/(?:${mm}|${mmNoZero})\\b`, 'g');
+    s = s.replace(dateRegex, ' ');
+  }
+  return s;
+}
+
+function extractInstallmentDetails(rawInst, rawDesc, curNum, totNum, rawLineText, dateIso) {
+  let c = parseInt(curNum, 10);
+  let t = parseInt(totNum, 10);
+
+  const tryRegex = (txt) => {
+    const s = stripDateTokensForInstallment(txt, dateIso);
+    let m = s.match(/(?:parcela|parc\.?|p)\s*\(?0?(\d{1,2})\s*(?:\/|de)\s*0?(\d{1,2})\)?/i);
+    if (m) {
+      const mc = parseInt(m[1], 10);
+      const mt = parseInt(m[2], 10);
+      if (mt >= 2 && mt <= 48 && mc >= 1 && mc <= mt) return { c: mc, t: mt };
+    }
+    m = s.match(/\(\s*0?(\d{1,2})\s*(?:\/|de)\s*0?(\d{1,2})\s*\)/i)
+      || s.match(/\b0?(\d{1,2})\s+de\s+0?(\d{1,2})\b/i);
+    if (m) {
+      const mc = parseInt(m[1], 10);
+      const mt = parseInt(m[2], 10);
+      if (mt >= 2 && mt <= 48 && mc >= 1 && mc <= mt) return { c: mc, t: mt };
+    }
+    const allMatches = [...s.matchAll(/(?:^|[\s\-•|])0?(\d{1,2})\s*\/\s*0?(\d{1,2})(?=$|[\s\-•|,.])/g)];
+    for (let i = allMatches.length - 1; i >= 0; i--) {
+      const mc = parseInt(allMatches[i][1], 10);
+      const mt = parseInt(allMatches[i][2], 10);
+      if (mt >= 2 && mt <= 48 && mc >= 1 && mc <= mt) return { c: mc, t: mt };
+    }
+    m = s.match(/\b(?:em\s+)?(\d{1,2})\s*x\b/i);
+    if (m) {
+      const mt = parseInt(m[1], 10);
+      if (mt >= 2 && mt <= 48) return { c: 1, t: mt };
+    }
+    return null;
+  };
+
+  if (!(t >= 2 && t <= 48 && c >= 1 && c <= t)) {
+    const found = tryRegex(rawInst) || tryRegex(rawLineText) || tryRegex(rawDesc);
+    if (found) {
+      c = found.c;
+      t = found.t;
+    } else {
+      c = 1;
+      t = 1;
+    }
+  }
+
+  const isInstallment = t >= 2;
+  const rem = Math.max(0, t - c);
+  const label = !isInstallment ? 'À VISTA' : (rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'ÚLTIMA PARCELA');
+
+  let cleanDesc = String(rawDesc || '').trim();
+  if (isInstallment) {
+    cleanDesc = cleanDesc
+      .replace(/\s*[-–•]?\s*(?:parcela|parc\.?)?\s*\(?\b0?\d{1,2}\s*(?:\/|de)\s*0?\d{1,2}\b\)?\s*$/i, '')
+      .replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*/g, ' ')
+      .replace(/\s+em\s+\d{1,2}x\s*$/i, '')
+      .trim();
+  }
+
+  return {
+    isInstallment,
+    instCurrent: c,
+    instTotal: t,
+    installmentLabel: label,
+    cleanDesc: (cleanDesc || String(rawDesc || '').trim()).slice(0, 90)
+  };
+}
+
 function mapAiParsedItemsToCandidates(parsed) {
   if (!Array.isArray(parsed)) return [];
   const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
@@ -11234,27 +11312,17 @@ function mapAiParsedItemsToCandidates(parsed) {
     .filter(x => x && x.description && parseSafeMoneyValue(x.value) > 0)
     .map((x, idx) => {
       const val = parseSafeMoneyValue(x.value);
-      const rawInst = String(x.installment || 'À VISTA').trim();
-      let instLabel = 'À VISTA';
-      let instCurrent = 1;
-      let instTotal = 1;
-      const im = rawInst.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
-      if (im) {
-        instCurrent = parseInt(im[1], 10);
-        instTotal = parseInt(im[2], 10);
-        const rem = Math.max(0, instTotal - instCurrent);
-        instLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'PARCELADO: ÚLTIMA';
-      }
+      const inst = extractInstallmentDetails(x.installment, x.description, x.installmentCurrent, x.installmentTotal, x.rawLineText, x.date);
       const aiCatMatch = validCatMap.get(normalizeTextForMatch(x.category || ''));
       const cand = {
         id: 'ai_' + Date.now() + '_' + idx,
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? x.date : `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
-        description: String(x.description).trim().slice(0, 90),
+        description: inst.cleanDesc,
         value: val,
-        category: aiCatMatch || inferCategoryFromDescription(x.description, appData?.categories || []),
-        installment: instLabel,
-        instCurrent,
-        instTotal,
+        category: aiCatMatch || inferCategoryFromDescription(inst.cleanDesc, appData?.categories || []),
+        installment: inst.installmentLabel,
+        instCurrent: inst.instCurrent,
+        instTotal: inst.instTotal,
         selected: true,
         isDuplicate: false
       };
@@ -11288,7 +11356,7 @@ async function scanInvoiceBatchViaSupabaseEdge(entries) {
 
   // Comprime todos os prints em paralelo (5 prints de iPhone caem de ~25MB para ~1MB)
   const compressedImages = (await Promise.all(
-    entries.map(entry => compressImageForVision(entry.dataUrl, 1400, 0.82))
+    entries.map(entry => compressImageForVision(entry.dataUrl, 1600, 0.92))
   )).filter(i => i.base64);
 
   const { data, error } = await supabaseClient.functions.invoke('scan-invoice', {
@@ -11407,10 +11475,11 @@ async function analyzeQueuedInvoiceFiles() {
     scannedInvoiceCandidates = unique;
     const dupCount = unique.filter(i => i.isDuplicate).length;
 
+    const engineTag = usedCloudAI ? '⚡ IA Gemini' : '🖥️ OCR Local';
     if (statusEl) {
       statusEl.textContent = unique.length > 0
-        ? `${unique.length - dupCount} novo(s)${dupCount > 0 ? ` • ${dupCount} repetido(s)` : ''}${overlapRemoved > 0 ? ` • ${overlapRemoved} sobreposição(ões)` : ''}`
-        : 'Nenhum lançamento detectado — verifique o recorte ou use "Colar Texto".';
+        ? `${engineTag} • ${unique.length - dupCount} novo(s)${dupCount > 0 ? ` • ${dupCount} repetido(s)` : ''}${overlapRemoved > 0 ? ` • ${overlapRemoved} sobreposição(ões)` : ''}`
+        : `${engineTag} • Nenhum lançamento detectado — verifique o recorte ou use "Colar Texto".`;
     }
 
     renderScannedStagingList();
@@ -11507,7 +11576,12 @@ function renderScannedStagingList() {
           <select class="form-control scan-cat-select" onchange="updateScannedItemField(${idx}, 'category', this.value)">
             ${catOptionsHtml(item.category)}
           </select>
-          <span class="badge ${item.instTotal > 1 ? 'badge-primary' : 'badge-fixed-regular'}">${item.instTotal > 1 ? `${item.instCurrent}/${item.instTotal}` : 'À VISTA'}</span>
+          <div style="display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--text-muted);" title="Parcela atual / Total de parcelas (1/1 = À vista)">
+            <span>Parc.</span>
+            <input type="number" min="1" max="48" class="form-control font-mono" style="width: 44px; min-height: 28px !important; padding: 2px 5px !important; text-align: center; font-size: 0.74rem !important;" value="${item.instCurrent || 1}" onchange="updateScannedInstallment(${idx}, this.value, null)" aria-label="Parcela atual">
+            <span>/</span>
+            <input type="number" min="1" max="48" class="form-control font-mono" style="width: 44px; min-height: 28px !important; padding: 2px 5px !important; text-align: center; font-size: 0.74rem !important;" value="${item.instTotal || 1}" onchange="updateScannedInstallment(${idx}, null, this.value)" aria-label="Total de parcelas">
+          </div>
           ${item.isDuplicate ? '<span class="badge badge-warning" title="Já existe um lançamento idêntico ou semelhante neste mês">Já lançado (bloqueado)</span>' : ''}
         </div>
       `;
@@ -11580,6 +11654,23 @@ function updateScannedSelectionSummary() {
   }
 }
 
+function updateScannedInstallment(idx, newCur, newTot) {
+  const item = scannedInvoiceCandidates[idx];
+  if (!item) return;
+  let c = newCur !== null ? (parseInt(newCur, 10) || 1) : (item.instCurrent || 1);
+  let t = newTot !== null ? (parseInt(newTot, 10) || 1) : (item.instTotal || 1);
+  t = Math.min(48, Math.max(1, t));
+  c = Math.min(t, Math.max(1, c));
+  item.instCurrent = c;
+  item.instTotal = t;
+  const rem = Math.max(0, t - c);
+  item.installment = t <= 1 ? 'À VISTA' : (rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'ÚLTIMA PARCELA');
+  const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
+  item.isDuplicate = detectInvoiceDuplicate(item, existingTxs);
+  if (item.isDuplicate) item.selected = false;
+  renderScannedStagingList();
+}
+
 function confirmImportScannedTransactions() {
   const selected = scannedInvoiceCandidates.filter(i => i.selected && !i.isDuplicate && (parseFloat(i.value) || 0) > 0);
   if (selected.length === 0) {
@@ -11593,47 +11684,120 @@ function confirmImportScannedTransactions() {
   if (!m.transactions) m.transactions = [];
 
   let importedCount = 0;
+  let projectedFutureCount = 0;
   let blockedDupCount = 0;
 
-  // Barreira final anti-duplicidade antes de persistir no cofre e no Supabase
   selected.forEach((item, idx) => {
     if (detectInvoiceDuplicate(item, m.transactions)) {
       blockedDupCount++;
       return;
     }
-    const isInst = item.instTotal > 1;
-    const descClean = item.description.trim();
-    m.transactions.push({
-      id: 'tx_scan_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
-      date: item.date || `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
-      type: 'SAÍDA',
-      description: descClean,
-      value: Math.round(parseFloat(item.value) * 100) / 100,
-      category: item.category || 'Compras',
-      bank,
-      installment: item.installment || 'À VISTA',
-      isInstallment: isInst,
-      installmentIndex: isInst ? item.instCurrent : undefined,
-      installmentTotal: isInst ? item.instTotal : undefined,
-      author,
-      importHash: computeImportFingerprint(item)
-    });
-    importedCount++;
+
+    const val = Math.round((parseFloat(item.value) || 0) * 100) / 100;
+    const tot = Math.max(1, parseInt(item.instTotal, 10) || 1);
+    const cur = Math.min(tot, Math.max(1, parseInt(item.instCurrent, 10) || 1));
+    const isInst = tot > 1;
+    const baseDesc = String(item.description || '').trim()
+      .replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/g, '').trim();
+    const dateIso = item.date || `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`;
+    const dayNum = parseInt(dateIso.split('-')[2], 10) || 1;
+
+    if (!isInst) {
+      m.transactions.push({
+        id: 'tx_scan_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+        date: dateIso,
+        type: 'SAÍDA',
+        description: baseDesc,
+        value: val,
+        category: item.category || 'Compras',
+        bank,
+        installment: 'À VISTA',
+        isInstallment: false,
+        author,
+        importHash: computeImportFingerprint(item)
+      });
+      importedCount++;
+      return;
+    }
+
+    // Compra parcelada: usa o schema nativo completo + projeta parcelas restantes nos próximos meses/anos
+    const purchaseGroupId = 'grp_scan_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+    const purchaseTotal = parseFloat((val * tot).toFixed(2));
+    const currentAbsMonth = currentYear * 12 + currentMonthIdx;
+
+    for (let step = cur; step <= tot; step++) {
+      const monthOffset = step - cur;
+      const targetAbs = currentAbsMonth + monthOffset;
+      const targetY = Math.floor(targetAbs / 12);
+      const targetM = ((targetAbs % 12) + 12) % 12;
+
+      if (typeof ensureYearStructure === 'function') {
+        ensureYearStructure(targetY);
+      }
+      const targetMonthObj = appData.years?.[targetY]?.months?.[targetM] || (monthOffset === 0 ? m : null);
+      if (!targetMonthObj) continue;
+      if (!targetMonthObj.transactions) targetMonthObj.transactions = [];
+
+      const maxDay = new Date(targetY, targetM + 1, 0).getDate();
+      const safeDay = String(Math.min(dayNum, maxDay)).padStart(2, '0');
+      const targetDateIso = monthOffset === 0
+        ? dateIso
+        : `${targetY}-${String(targetM + 1).padStart(2, '0')}-${safeDay}`;
+
+      const remAfter = Math.max(0, tot - step);
+      const remainingDebtAfter = parseFloat((remAfter * val).toFixed(2));
+      const stepLabel = (step === tot) ? 'ÚLTIMA PARCELA' : `PARCELADO: RESTAM ${remAfter}`;
+      const stepCand = {
+        date: targetDateIso,
+        description: `${baseDesc} (${step}/${tot})`,
+        value: val,
+        instCurrent: step,
+        instTotal: tot
+      };
+
+      // Evita duplicar parcela futura se já existir naquele mês
+      if (monthOffset > 0 && detectInvoiceDuplicate(stepCand, targetMonthObj.transactions)) {
+        continue;
+      }
+
+      targetMonthObj.transactions.push({
+        id: 'tx_scan_' + Date.now() + '_' + idx + '_' + step + '_' + Math.random().toString(36).slice(2, 5),
+        date: targetDateIso,
+        type: 'SAÍDA',
+        description: `${baseDesc} (${step}/${tot})`,
+        baseDescription: baseDesc,
+        value: val,
+        category: item.category || 'Compras',
+        bank,
+        installment: stepLabel,
+        isInstallment: true,
+        purchaseTotal,
+        installmentIndex: step,
+        installmentCount: tot,
+        remainingDebtAfter,
+        purchaseGroupId,
+        author,
+        importHash: computeImportFingerprint(stepCand)
+      });
+
+      if (monthOffset === 0) importedCount++;
+      else projectedFutureCount++;
+    }
   });
 
-  // Libera imagens da memória imediatamente — zero upload de imagem ao Supabase
+  if (appData.years && appData.years[currentYear]) {
+    appData.months = appData.years[currentYear].months;
+  }
+
   queuedInvoiceFiles = [];
   scannedInvoiceCandidates = [];
   closeModal('modalInvoiceScanner');
 
   if (importedCount > 0) {
     persistData();
-    showToast(
-      blockedDupCount > 0
-        ? `✅ ${importedCount} importada(s) para ${bank} (${blockedDupCount} repetida(s) bloqueada(s)).`
-        : `✅ ${importedCount} movimentação(ões) importada(s) para ${bank}!`,
-      3400
-    );
+    const futureSuffix = projectedFutureCount > 0 ? ` + ${projectedFutureCount} parcela(s) futura(s) projetada(s)` : '';
+    const dupSuffix = blockedDupCount > 0 ? ` • ${blockedDupCount} repetida(s) bloqueada(s)` : '';
+    showToast(`✅ ${importedCount} importada(s) para ${bank}${futureSuffix}${dupSuffix}!`, 3800);
   } else {
     showToast('🛡️ Todos os itens selecionados já existiam neste mês. Nenhuma duplicidade criada.', 3400);
   }
