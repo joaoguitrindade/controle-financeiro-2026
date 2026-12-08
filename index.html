@@ -6801,7 +6801,7 @@
         </span>
         <div style="min-width: 0;">
           <h3 class="modal-title" style="line-height: 1.2;">Importar Print da Fatura</h3>
-          <div style="font-size: 0.72rem; color: var(--text-muted);">OCR 100% local no navegador • Detecção automática de parcelas e duplicidades</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">Leitura inteligente por IA • Até 5 prints • Bloqueio automático de duplicidades</div>
         </div>
       </div>
       <button type="button" class="modal-close" onclick="closeModal('modalInvoiceScanner')">&times;</button>
@@ -6872,40 +6872,6 @@
         </div>
       </div>
 
-      <!-- MOTOR DE LEITURA: GEMINI VISION API + OCR LOCAL FALLBACK -->
-      <div class="scan-engine-card">
-        <div class="scan-engine-header">
-          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <span id="scanEngineStatusPill" class="scan-engine-pill">🖥️ OCR Local (Tesseract)</span>
-            <span id="scanEngineHintText" style="font-size: 0.72rem; color: var(--text-muted);">Ative o Gemini Vision para leitura de alta precisão</span>
-          </div>
-          <button type="button" id="btnToggleGeminiConfig" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.72rem; min-height: 28px;" onclick="toggleGeminiConfigPanel()">
-            ⚡ Configurar Gemini Vision
-          </button>
-        </div>
-
-        <div id="scanGeminiConfigPanel" class="scan-ai-body" style="display: none;">
-          <p style="font-size: 0.73rem; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
-            <strong>Modo Global (Recomendado):</strong> usa automaticamente a Edge Function segura <code>scan-invoice</code> no seu Supabase para <strong>todos os usuários em todos os dispositivos</strong> sem expor a chave no navegador. Opcionalmente, você pode informar uma chave própria do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">Google AI Studio</a> abaixo.
-          </p>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
-            <input type="password" id="scanGeminiApiKey" class="form-control font-mono" style="flex: 1 1 200px; min-height: 34px; font-size: 0.78rem;" placeholder="AIzaSy..." autocomplete="off" oninput="saveScanGeminiApiKey()">
-            <select id="scanGeminiModel" class="form-control" style="width: auto; min-height: 34px; font-size: 0.75rem;" onchange="saveScanGeminiApiKey()">
-              <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado)</option>
-              <option value="gemini-2.5-pro">Gemini 2.5 Pro (Máxima Precisão)</option>
-            </select>
-            <button type="button" id="btnTestGeminiKey" class="btn btn-outline" style="white-space: nowrap; font-size: 0.73rem; min-height: 34px;" onclick="testGeminiVisionApiKey()">Testar</button>
-            <button type="button" class="btn btn-outline" style="white-space: nowrap; font-size: 0.73rem; min-height: 34px;" onclick="clearScanSessionApiKey()">Remover</button>
-          </div>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-            <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted); cursor: pointer; margin: 0;">
-              <input type="checkbox" id="scanRememberKeyDevice" onchange="saveScanGeminiApiKey()">
-              Lembrar chave neste dispositivo (localStorage)
-            </label>
-            <span id="scanGeminiTestResult" style="font-size: 0.72rem; font-weight: 600;"></span>
-          </div>
-        </div>
-      </div>
     </div>
 
     <!-- MODO B: COLAR TEXTO DA FATURA -->
@@ -10918,156 +10884,8 @@ function parseBrazilianInvoiceText(rawText, defaultYear, defaultMonthIdx) {
   return results;
 }
 
-// =========================================================================
-// GERENCIAMENTO SEGURO DA CHAVE GEMINI VISION API (NUNCA VAI AO SUPABASE)
-// =========================================================================
-function getStoredGeminiApiKey() {
-  try {
-    const sess = sessionStorage.getItem('cf_scan_gemini_key');
-    if (sess && sess.trim()) return sess.trim();
-    const dev = localStorage.getItem('cf_scan_gemini_key_device');
-    if (dev && dev.trim()) return dev.trim();
-  } catch (e) {}
-  return '';
-}
-
-function getStoredGeminiModel() {
-  try {
-    return localStorage.getItem('cf_scan_gemini_model') || sessionStorage.getItem('cf_scan_gemini_model') || 'gemini-2.5-flash';
-  } catch (e) {
-    return 'gemini-2.5-flash';
-  }
-}
-
 function hasGlobalSupabaseVision() {
   return typeof supabaseClient !== 'undefined' && !!supabaseClient && !!supabaseClient.functions && typeof supabaseClient.functions.invoke === 'function';
-}
-
-function updateScanEngineStatusUI() {
-  const pill = document.getElementById('scanEngineStatusPill');
-  const hint = document.getElementById('scanEngineHintText');
-  const btn = document.getElementById('btnToggleGeminiConfig');
-  const key = (document.getElementById('scanGeminiApiKey')?.value || getStoredGeminiApiKey()).trim();
-  const model = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel();
-  const modelLabel = model === 'gemini-2.5-pro' ? '2.5 Pro' : '2.5 Flash';
-  const globalReady = hasGlobalSupabaseVision();
-
-  if (pill) {
-    if (key) {
-      pill.classList.add('is-gemini');
-      pill.textContent = `⚡ Gemini Vision • Chave Própria (${modelLabel})`;
-    } else if (globalReady) {
-      pill.classList.add('is-gemini');
-      pill.textContent = `☁️ Gemini Vision Global (${modelLabel})`;
-    } else {
-      pill.classList.remove('is-gemini');
-      pill.textContent = '🖥️ OCR Local (Tesseract)';
-    }
-  }
-  if (hint) {
-    if (key) {
-      hint.textContent = 'Usando sua chave local + anti-duplicidade automática';
-    } else if (globalReady) {
-      hint.textContent = 'Ativo para todos os usuários e dispositivos via Supabase (fallback OCR local)';
-    } else {
-      hint.textContent = 'OCR 100% local • Conecte o Supabase ou informe uma chave';
-    }
-  }
-  if (btn) {
-    btn.textContent = (key || globalReady) ? '⚙️ Configurar IA' : '⚡ Ativar Gemini Vision';
-  }
-}
-
-function toggleGeminiConfigPanel() {
-  const panel = document.getElementById('scanGeminiConfigPanel');
-  if (!panel) return;
-  panel.style.display = (panel.style.display === 'none' || !panel.style.display) ? 'block' : 'none';
-}
-
-function saveScanGeminiApiKey() {
-  const key = (document.getElementById('scanGeminiApiKey')?.value || '').trim();
-  const remember = !!document.getElementById('scanRememberKeyDevice')?.checked;
-  const model = document.getElementById('scanGeminiModel')?.value || 'gemini-2.5-flash';
-  try {
-    if (key) {
-      sessionStorage.setItem('cf_scan_gemini_key', key);
-      if (remember) localStorage.setItem('cf_scan_gemini_key_device', key);
-      else localStorage.removeItem('cf_scan_gemini_key_device');
-    } else {
-      sessionStorage.removeItem('cf_scan_gemini_key');
-      localStorage.removeItem('cf_scan_gemini_key_device');
-    }
-    sessionStorage.setItem('cf_scan_gemini_model', model);
-    localStorage.setItem('cf_scan_gemini_model', model);
-  } catch (e) {}
-  updateScanEngineStatusUI();
-}
-
-function saveScanSessionApiKey(val) {
-  const el = document.getElementById('scanGeminiApiKey');
-  if (el && typeof val === 'string') el.value = val;
-  saveScanGeminiApiKey();
-}
-
-function clearScanSessionApiKey() {
-  const el = document.getElementById('scanGeminiApiKey');
-  if (el) el.value = '';
-  const chk = document.getElementById('scanRememberKeyDevice');
-  if (chk) chk.checked = false;
-  const resEl = document.getElementById('scanGeminiTestResult');
-  if (resEl) resEl.textContent = '';
-  saveScanGeminiApiKey();
-  showToast('🔑 Chave Gemini Vision removida.', 2200);
-}
-
-async function testGeminiVisionApiKey() {
-  const key = (document.getElementById('scanGeminiApiKey')?.value || '').trim();
-  const model = document.getElementById('scanGeminiModel')?.value || 'gemini-2.5-flash';
-  const resEl = document.getElementById('scanGeminiTestResult');
-  const btn = document.getElementById('btnTestGeminiKey');
-  if (!key) {
-    if (hasGlobalSupabaseVision()) {
-      if (btn) { btn.disabled = true; btn.textContent = 'Testando...'; }
-      if (resEl) { resEl.style.color = 'var(--text-muted)'; resEl.textContent = 'Testando servidor Supabase...'; }
-      try {
-        const { data, error } = await supabaseClient.functions.invoke('scan-invoice', { body: { ping: true } });
-        if (error || !data?.ok) throw new Error(error?.message || data?.error || 'Edge Function não publicada');
-        if (resEl) { resEl.style.color = 'var(--success, #00a868)'; resEl.textContent = '✅ Gemini Vision Global online!'; }
-        showToast('✅ Gemini Vision Global conectado via Supabase!', 2600);
-      } catch (err) {
-        if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = '⚠️ Edge Function offline (' + (err.message || 'não publicada') + ')'; }
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Testar'; }
-      }
-      return;
-    }
-    if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = 'Informe uma chave AIzaSy...'; }
-    return;
-  }
-  if (btn) { btn.disabled = true; btn.textContent = 'Testando...'; }
-  if (resEl) { resEl.style.color = 'var(--text-muted)'; resEl.textContent = 'Validando chave...'; }
-
-  try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Responda apenas OK' }] }],
-        generationConfig: { maxOutputTokens: 8 }
-      })
-    });
-    if (!r.ok) {
-      const errData = await r.json().catch(() => ({}));
-      throw new Error(errData?.error?.message || `HTTP ${r.status}`);
-    }
-    saveScanGeminiApiKey();
-    if (resEl) { resEl.style.color = 'var(--success, #00a868)'; resEl.textContent = '✅ Chave válida e pronta!'; }
-    showToast('✅ Gemini Vision conectado com sucesso!', 2600);
-  } catch (err) {
-    if (resEl) { resEl.style.color = 'var(--danger)'; resEl.textContent = '❌ Falha: ' + (err.message || 'chave inválida'); }
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Testar'; }
-  }
 }
 
 function openInvoiceScannerModal() {
@@ -11082,21 +10900,6 @@ function openInvoiceScannerModal() {
       bankSel.appendChild(opt);
     });
   }
-
-  const keyEl = document.getElementById('scanGeminiApiKey');
-  const chkEl = document.getElementById('scanRememberKeyDevice');
-  const modEl = document.getElementById('scanGeminiModel');
-  const savedKey = getStoredGeminiApiKey();
-  if (keyEl) keyEl.value = savedKey;
-  if (chkEl) {
-    try { chkEl.checked = !!localStorage.getItem('cf_scan_gemini_key_device'); } catch (e) {}
-  }
-  if (modEl) modEl.value = getStoredGeminiModel();
-  const resEl = document.getElementById('scanGeminiTestResult');
-  if (resEl) resEl.textContent = '';
-  const cfgPanel = document.getElementById('scanGeminiConfigPanel');
-  if (cfgPanel) cfgPanel.style.display = 'none';
-  updateScanEngineStatusUI();
 
   scannedInvoiceCandidates = [];
   queuedInvoiceFiles = [];
@@ -11368,138 +11171,154 @@ function preprocessInvoiceCanvas(dataUrl) {
   });
 }
 
+function parseSafeMoneyValue(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? Math.round(val * 100) / 100 : 0;
+  const s = String(val ?? '').replace(/R\$\s*/gi, '').replace(/\s+/g, '').trim();
+  if (!s) return 0;
+  if (s.includes(',')) {
+    const n = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+  }
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+// Comprime e redimensiona cada print antes de enviar à Edge Function (evita HTTP 413 com 5 prints de iPhone)
+function compressImageForVision(dataUrl, maxWidth = 1400, quality = 0.82) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve({ mimeType: 'image/jpeg', base64: compressed.split(',')[1] || '' });
+      } catch (e) {
+        resolve({ mimeType: 'image/png', base64: (dataUrl || '').split(',')[1] || '' });
+      }
+    };
+    img.onerror = () => resolve({ mimeType: 'image/png', base64: (dataUrl || '').split(',')[1] || '' });
+    img.src = dataUrl;
+  });
+}
+
+// Circuit Breaker local: bloqueia chamadas à API se o limite gratuito já foi atingido
+function isCloudVisionQuotaLocked() {
+  try {
+    const until = parseInt(localStorage.getItem('cf_vision_quota_locked_until') || '0', 10);
+    return Number.isFinite(until) && until > Date.now();
+  } catch (e) {
+    return false;
+  }
+}
+
+function lockCloudVisionQuota(retryAfterSeconds) {
+  try {
+    const secs = Math.max(60, parseInt(retryAfterSeconds, 10) || 3600);
+    localStorage.setItem('cf_vision_quota_locked_until', String(Date.now() + secs * 1000));
+  } catch (e) {}
+}
+
 function mapAiParsedItemsToCandidates(parsed) {
   if (!Array.isArray(parsed)) return [];
   const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
   const validCatMap = new Map((appData?.categories || []).map(c => [normalizeTextForMatch(c.name), c.name]));
 
-  return parsed.filter(x => x && x.description && parseFloat(x.value) > 0).map((x, idx) => {
-    const val = Math.round(parseFloat(x.value) * 100) / 100;
-    const rawInst = String(x.installment || 'À VISTA').trim();
-    let instLabel = 'À VISTA';
-    let instCurrent = 1;
-    let instTotal = 1;
-    const im = rawInst.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
-    if (im) {
-      instCurrent = parseInt(im[1], 10);
-      instTotal = parseInt(im[2], 10);
-      const rem = Math.max(0, instTotal - instCurrent);
-      instLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'PARCELADO: ÚLTIMA';
-    }
-    const aiCatMatch = validCatMap.get(normalizeTextForMatch(x.category || ''));
-    const cand = {
-      id: 'ai_' + Date.now() + '_' + idx,
-      date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? x.date : `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
-      description: String(x.description).trim().slice(0, 90),
-      value: val,
-      category: aiCatMatch || inferCategoryFromDescription(x.description, appData?.categories || []),
-      installment: instLabel,
-      instCurrent,
-      instTotal,
-      selected: true,
-      isDuplicate: false
-    };
-    cand.isDuplicate = detectInvoiceDuplicate(cand, existingTxs);
-    if (cand.isDuplicate) cand.selected = false;
-    return cand;
-  });
+  return parsed
+    .filter(x => x && x.description && parseSafeMoneyValue(x.value) > 0)
+    .map((x, idx) => {
+      const val = parseSafeMoneyValue(x.value);
+      const rawInst = String(x.installment || 'À VISTA').trim();
+      let instLabel = 'À VISTA';
+      let instCurrent = 1;
+      let instTotal = 1;
+      const im = rawInst.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+      if (im) {
+        instCurrent = parseInt(im[1], 10);
+        instTotal = parseInt(im[2], 10);
+        const rem = Math.max(0, instTotal - instCurrent);
+        instLabel = rem > 0 ? `PARCELADO: RESTAM ${rem}` : 'PARCELADO: ÚLTIMA';
+      }
+      const aiCatMatch = validCatMap.get(normalizeTextForMatch(x.category || ''));
+      const cand = {
+        id: 'ai_' + Date.now() + '_' + idx,
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')) ? x.date : `${currentYear}-${String(currentMonthIdx + 1).padStart(2, '0')}-01`,
+        description: String(x.description).trim().slice(0, 90),
+        value: val,
+        category: aiCatMatch || inferCategoryFromDescription(x.description, appData?.categories || []),
+        installment: instLabel,
+        instCurrent,
+        instTotal,
+        selected: true,
+        isDuplicate: false
+      };
+      cand.isDuplicate = detectInvoiceDuplicate(cand, existingTxs);
+      if (cand.isDuplicate) cand.selected = false;
+      return cand;
+    });
 }
 
-// Chama a Supabase Edge Function "scan-invoice" (chave GEMINI_API_KEY protegida no servidor para todos os usuários)
+// Chama a Supabase Edge Function "scan-invoice" com compressão de imagens, sessão fresca e bloqueio de cota gratuita
 async function scanInvoiceBatchViaSupabaseEdge(entries) {
   if (!hasGlobalSupabaseVision()) {
     throw new Error('SUPABASE_UNAVAILABLE');
   }
+  if (isCloudVisionQuotaLocked()) {
+    const err = new Error('Limite gratuito da IA atingido. Usando leitura local.');
+    err.code = 'FREE_TIER_LIMIT_REACHED';
+    throw err;
+  }
+
+  // Garante token JWT atualizado (evita 401 em PWAs abertos em segundo plano)
+  if (supabaseClient.auth && typeof supabaseClient.auth.getSession === 'function') {
+    const { data: sessData } = await supabaseClient.auth.getSession();
+    if (!sessData || !sessData.session) {
+      throw new Error('AUTH_SESSION_MISSING');
+    }
+  }
+
   const m = appData.months[currentMonthIdx];
   const userCats = (appData?.categories || []).filter(c => c.type === 'SAÍDA' || !c.type).map(c => c.name);
-  const preferredModel = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel() || 'gemini-2.5-flash';
 
-  const images = entries.map(entry => ({
-    mimeType: entry.mimeType || 'image/png',
-    base64: (entry.dataUrl || '').split(',')[1] || ''
-  })).filter(i => i.base64);
+  // Comprime todos os prints em paralelo (5 prints de iPhone caem de ~25MB para ~1MB)
+  const compressedImages = (await Promise.all(
+    entries.map(entry => compressImageForVision(entry.dataUrl, 1400, 0.82))
+  )).filter(i => i.base64);
 
   const { data, error } = await supabaseClient.functions.invoke('scan-invoice', {
     body: {
-      images,
+      images: compressedImages,
       monthName: m.name,
       year: currentYear,
-      categories: userCats,
-      model: preferredModel
+      categories: userCats
     }
   });
+
+  // Detecta bloqueio de limite gratuito (HTTP 429 ou code FREE_TIER_LIMIT_REACHED)
+  const errStatus = error?.context?.status || error?.status || 0;
+  if (data?.code === 'FREE_TIER_LIMIT_REACHED' || errStatus === 429) {
+    lockCloudVisionQuota(data?.retryAfterSeconds || 3600);
+    const qErr = new Error(data?.error || 'Limite gratuito da IA atingido hoje. Alternando para OCR local.');
+    qErr.code = 'FREE_TIER_LIMIT_REACHED';
+    throw qErr;
+  }
 
   if (error) {
     throw new Error(error.message || 'EDGE_FUNCTION_ERROR');
   }
   if (!data || !data.ok) {
+    if (data?.code === 'FREE_TIER_LIMIT_REACHED') {
+      lockCloudVisionQuota(data?.retryAfterSeconds || 3600);
+    }
     throw new Error((data && data.error) || 'EDGE_FUNCTION_ERROR');
   }
   return mapAiParsedItemsToCandidates(data.items || []);
-}
-
-async function scanInvoiceBatchWithGeminiVision(entries, apiKey) {
-  const m = appData.months[currentMonthIdx];
-  const userCats = (appData?.categories || []).filter(c => c.type === 'SAÍDA' || !c.type).map(c => c.name);
-  const catListStr = userCats.length > 0 ? userCats.join(', ') : 'Alimentação, Uber, Compras, Farmácia, Lazer, Casa';
-  const preferredModel = document.getElementById('scanGeminiModel')?.value || getStoredGeminiModel() || 'gemini-2.5-flash';
-
-  const prompt = `Você receberá ${entries.length} print(s) em sequência de uma fatura de cartão/extrato bancário brasileiro (mês de referência: ${m.name}/${currentYear}).
-REGRAS OBRIGATÓRIAS:
-1. Extraia TODAS as compras/despesas visíveis nos prints.
-2. Elimine duplicações causadas por sobreposição de rolagem entre um print e outro.
-3. Ignore totais da fatura, limites, datas de vencimento, pagamentos de fatura, estornos/créditos e cabeçalhos.
-4. Escolha a categoria mais adequada EXCLUSIVAMENTE desta lista do usuário: [${catListStr}].
-5. Retorne APENAS um JSON array válido no formato:
-[{"date":"YYYY-MM-DD","description":"Nome Limpo do Estabelecimento","value":123.45,"installment":"À VISTA ou X/Y","category":"Categoria da lista"}]`;
-
-  const parts = [{ text: prompt }];
-  entries.forEach(entry => {
-    const base64 = (entry.dataUrl || '').split(',')[1] || '';
-    if (base64) {
-      parts.push({ inline_data: { mime_type: entry.mimeType || 'image/png', data: base64 } });
-    }
-  });
-
-  const modelsToTry = preferredModel === 'gemini-2.5-pro'
-    ? ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash']
-    : ['gemini-2.5-flash', 'gemini-2.0-flash'];
-
-  let lastErr = null;
-  let json = null;
-
-  for (const modelName of modelsToTry) {
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.1
-          }
-        })
-      });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        lastErr = new Error(errBody?.error?.message || `HTTP ${res.status}`);
-        if (res.status === 404 || res.status === 429 || res.status >= 500) continue;
-        throw lastErr;
-      }
-      json = await res.json();
-      break;
-    } catch (e) {
-      lastErr = e;
-    }
-  }
-
-  if (!json) throw lastErr || new Error('Falha na API Gemini Vision.');
-
-  const rawTextOut = (json?.candidates?.[0]?.content?.parts?.[0]?.text || '[]')
-    .replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
-  const parsed = JSON.parse(rawTextOut);
-  return mapAiParsedItemsToCandidates(parsed);
 }
 
 async function analyzeQueuedInvoiceFiles() {
@@ -11511,40 +11330,36 @@ async function analyzeQueuedInvoiceFiles() {
   const statusEl = document.getElementById('invoiceScanStatusText');
   if (statusEl) statusEl.textContent = `Analisando ${queuedInvoiceFiles.length} print(s)...`;
 
-  const personalApiKey = (document.getElementById('scanGeminiApiKey')?.value || getStoredGeminiApiKey()).trim();
   const totalFiles = queuedInvoiceFiles.length;
   let allExtracted = [];
-  let usedEngine = 'ocr';
+  let usedCloudAI = false;
 
   try {
-    // 1) Se o usuário informou chave própria, usa direto; caso contrário tenta o proxy global seguro no Supabase
-    if (personalApiKey) {
+    // 1) Motor principal: Gemini Vision Global via Supabase (bloqueado automaticamente se bater o limite gratuito)
+    if (hasGlobalSupabaseVision() && !isCloudVisionQuotaLocked()) {
       queuedInvoiceFiles.forEach(f => { f.status = 'scanning'; });
       renderInvoiceQueue();
-      setInvoiceScanProgress(35, `Analisando ${totalFiles} print(s) com Gemini Vision...`);
-      allExtracted = await scanInvoiceBatchWithGeminiVision(queuedInvoiceFiles, personalApiKey);
-      queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
-      setInvoiceScanProgress(100, `Leitura Gemini Vision concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
-      usedEngine = 'gemini-byok';
-    } else if (hasGlobalSupabaseVision()) {
-      queuedInvoiceFiles.forEach(f => { f.status = 'scanning'; });
-      renderInvoiceQueue();
-      setInvoiceScanProgress(35, `Analisando ${totalFiles} print(s) via Gemini Vision Global...`);
+      setInvoiceScanProgress(25, `Otimizando e analisando ${totalFiles} print(s) com IA...`);
       try {
         allExtracted = await scanInvoiceBatchViaSupabaseEdge(queuedInvoiceFiles);
         queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
-        setInvoiceScanProgress(100, `Leitura Gemini Vision Global concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
-        usedEngine = 'gemini-global';
+        setInvoiceScanProgress(100, `Leitura concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
+        usedCloudAI = true;
       } catch (edgeErr) {
-        console.warn('Edge Function scan-invoice indisponível, usando fallback OCR local:', edgeErr);
-        showToast('ℹ️ Gemini Global ainda não publicado no Supabase — usando OCR local automaticamente.', 3400);
-        usedEngine = 'ocr';
+        if (edgeErr && edgeErr.code === 'FREE_TIER_LIMIT_REACHED') {
+          showToast('🔒 Limite gratuito da IA atingido — leitura concluída via OCR local (custo R$ 0).', 4200);
+        } else {
+          console.warn('Gemini Vision Global indisponível no momento, alternando para OCR local:', edgeErr);
+        }
+        usedCloudAI = false;
       }
+    } else if (isCloudVisionQuotaLocked()) {
+      showToast('🔒 Limite gratuito diário da IA em pausa — usando OCR local automaticamente.', 3400);
     }
 
-    // 2) Fallback automático para OCR 100% local (Tesseract.js) se não usou Gemini
-    if (usedEngine === 'ocr') {
-      setInvoiceScanProgress(8, 'Carregando motor OCR local...');
+    // 2) Fallback automático e gratuito: OCR 100% local no navegador
+    if (!usedCloudAI) {
+      setInvoiceScanProgress(8, 'Carregando leitura local...');
       const Tesseract = await loadTesseractLazy();
 
       for (let i = 0; i < totalFiles; i++) {
@@ -11579,7 +11394,7 @@ async function analyzeQueuedInvoiceFiles() {
         }
         renderInvoiceQueue();
       }
-      setInvoiceScanProgress(100, `Leitura OCR concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
+      setInvoiceScanProgress(100, `Leitura concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
     }
 
     const { unique, overlapRemoved } = deduplicateBatchCandidates(allExtracted);
@@ -11600,7 +11415,7 @@ async function analyzeQueuedInvoiceFiles() {
 
     renderScannedStagingList();
     if (unique.length === 0) {
-      showToast('⚠️ Nenhum valor reconhecido nos prints. Você pode adicionar manualmente ou usar "Colar Texto".', 3800);
+      showToast('⚠️ Nenhum valor reconhecido nos prints. Tente um recorte mais nítido ou use "Colar Texto".', 3800);
     } else if (overlapRemoved > 0 || dupCount > 0) {
       showToast(`🛡️ ${unique.length - dupCount} novo(s) pronto(s) • ${dupCount + overlapRemoved} repetido(s) bloqueado(s).`, 3600);
     }
