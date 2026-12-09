@@ -4860,6 +4860,56 @@
       cursor: not-allowed;
     }
 
+    /* Seleção múltipla e exclusão em lote de movimentações */
+    .tx-bulk-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+    }
+
+    .tx-bulk-bar.is-active {
+      display: flex;
+    }
+
+    .tx-bulk-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tx-bulk-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-row-item.is-bulk-selected {
+      background: rgba(239, 68, 68, 0.06) !important;
+    }
+
+    .tx-bulk-check {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--danger);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .col-bulk-check {
+      width: 36px;
+      text-align: center;
+      padding-left: 10px !important;
+      padding-right: 4px !important;
+    }
+
     .scan-reconcile-bar {
       display: flex;
       align-items: center;
@@ -5467,6 +5517,10 @@
           </div>
         </div>
         <div class="ledger-toolbar-actions">
+          <button type="button" id="btnToggleBulkSelect" class="btn btn-outline" onclick="toggleBulkSelectMode()" title="Selecionar e apagar várias movimentações ao mesmo tempo" style="gap: 6px; padding: 0 12px; min-height: 36px; font-size: 0.8rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span>Selecionar</span>
+          </button>
           <button type="button" class="btn btn-scan-invoice" onclick="openInvoiceScannerModal()" title="Importar fatura via print, PDF ou CSV">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
             <span>Importar Fatura</span>
@@ -5522,6 +5576,23 @@
           </select>
           <button type="button" id="btnClearTxFilters" class="btn-clear-filters" onclick="clearTxFilters()" style="display: none;" title="Limpar todos os filtros">
             ✕ Limpar
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRA DE EXCLUSÃO MÚLTIPLA (BULK DELETE) -->
+      <div id="txBulkActionBar" class="tx-bulk-bar">
+        <div class="tx-bulk-left">
+          <label style="display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; font-weight: 700; color: var(--text-main); cursor: pointer; margin: 0;">
+            <input type="checkbox" id="txBulkSelectAll" class="tx-bulk-check" onchange="toggleSelectAllVisibleTransactions(this.checked)">
+            Selecionar todas
+          </label>
+          <span id="txBulkSelectedCount" style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">0 selecionadas</span>
+        </div>
+        <div class="tx-bulk-actions">
+          <button type="button" class="btn btn-outline" style="padding: 5px 11px; font-size: 0.76rem; min-height: 32px;" onclick="toggleBulkSelectMode(false)">Cancelar</button>
+          <button type="button" id="btnBulkDeleteConfirm" class="btn btn-danger" style="padding: 5px 12px; font-size: 0.76rem; min-height: 32px;" onclick="deleteSelectedTransactionsBulk()" disabled>
+            🗑️ Apagar Selecionadas
           </button>
         </div>
       </div>
@@ -10555,6 +10626,99 @@ function getEffectiveTransactionDate(t, viewYear, viewMonthIdx) {
   return rawDate;
 }
 
+let bulkSelectMode = false;
+let selectedTxIds = new Set();
+let _lastRenderedFilteredIds = [];
+
+function toggleBulkSelectMode(forceState) {
+  bulkSelectMode = (typeof forceState === 'boolean') ? forceState : !bulkSelectMode;
+  if (!bulkSelectMode) {
+    selectedTxIds.clear();
+  }
+  const btn = document.getElementById('btnToggleBulkSelect');
+  if (btn) {
+    btn.classList.toggle('btn-danger', bulkSelectMode);
+    btn.classList.toggle('btn-outline', !bulkSelectMode);
+    const sp = btn.querySelector('span');
+    if (sp) sp.textContent = bulkSelectMode ? 'Concluir' : 'Selecionar';
+  }
+  const bar = document.getElementById('txBulkActionBar');
+  if (bar) bar.classList.toggle('is-active', bulkSelectMode);
+  renderTransactionsTable();
+}
+
+function toggleTxBulkSelection(txId, checked) {
+  if (!txId) return;
+  if (checked) selectedTxIds.add(txId);
+  else selectedTxIds.delete(txId);
+  updateBulkActionBarUI();
+  const tr = document.querySelector(`tr[data-txid="${txId}"]`);
+  if (tr) tr.classList.toggle('is-bulk-selected', !!checked);
+}
+
+function toggleSelectAllVisibleTransactions(checked) {
+  if (checked) {
+    _lastRenderedFilteredIds.forEach(id => selectedTxIds.add(id));
+  } else {
+    _lastRenderedFilteredIds.forEach(id => selectedTxIds.delete(id));
+  }
+  renderTransactionsTable();
+}
+
+function updateBulkActionBarUI() {
+  const countEl = document.getElementById('txBulkSelectedCount');
+  const delBtn = document.getElementById('btnBulkDeleteConfirm');
+  const selAllEl = document.getElementById('txBulkSelectAll');
+  const count = selectedTxIds.size;
+
+  if (countEl) {
+    countEl.textContent = `${count} ${count === 1 ? 'selecionada' : 'selecionadas'}`;
+  }
+  if (delBtn) {
+    delBtn.disabled = count === 0;
+    delBtn.textContent = count > 0 ? `🗑️ Apagar (${count})` : '🗑️ Apagar Selecionadas';
+  }
+  if (selAllEl) {
+    const allVisibleSelected = _lastRenderedFilteredIds.length > 0 && _lastRenderedFilteredIds.every(id => selectedTxIds.has(id));
+    selAllEl.checked = allVisibleSelected;
+    selAllEl.indeterminate = !allVisibleSelected && _lastRenderedFilteredIds.some(id => selectedTxIds.has(id));
+  }
+}
+
+function deleteSelectedTransactionsBulk() {
+  const idsToDelete = Array.from(selectedTxIds);
+  if (idsToDelete.length === 0) return;
+
+  const m = appData.months[currentMonthIdx];
+  if (!m || !Array.isArray(m.transactions)) return;
+
+  const msg = idsToDelete.length === 1
+    ? 'Deseja apagar 1 movimentação selecionada deste mês?'
+    : `Deseja apagar ${idsToDelete.length} movimentações selecionadas deste mês?`;
+
+  if (typeof confirm === 'function' && !confirm(msg)) return;
+
+  const idSet = new Set(idsToDelete);
+  const beforeLen = m.transactions.length;
+  m.transactions = m.transactions.filter(t => !idSet.has(t.id));
+  const deletedCount = beforeLen - m.transactions.length;
+
+  selectedTxIds.clear();
+  bulkSelectMode = false;
+  const bar = document.getElementById('txBulkActionBar');
+  if (bar) bar.classList.remove('is-active');
+  const btn = document.getElementById('btnToggleBulkSelect');
+  if (btn) {
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-outline');
+    const sp = btn.querySelector('span');
+    if (sp) sp.textContent = 'Selecionar';
+  }
+
+  persistData();
+  showToast(`🗑️ ${deletedCount} movimentação${deletedCount === 1 ? '' : 'ões'} apagada${deletedCount === 1 ? '' : 's'}!`, 3000);
+}
+
 function renderTransactionsTable() {
   const tbody = document.getElementById('monthTransactionsBody');
   tbody.innerHTML = '';
@@ -10562,7 +10726,8 @@ function renderTransactionsTable() {
   const colOrder = getTxColumnOrder();
   const headRow = document.getElementById('monthTransactionsHeadRow');
   if (headRow) {
-    headRow.innerHTML = colOrder.map(key => {
+    const bulkTh = bulkSelectMode ? '<th class="col-bulk-check" aria-label="Selecionar"></th>' : '';
+    headRow.innerHTML = bulkTh + colOrder.map(key => {
       const meta = TX_COLUMN_META[key];
       const styleAttr = meta.thStyle ? ` style="${meta.thStyle}"` : '';
       return `<th class="${meta.thClass}"${styleAttr}>${meta.label}</th>`;
@@ -10630,10 +10795,18 @@ function renderTransactionsTable() {
     return;
   }
 
+  _lastRenderedFilteredIds = filtered.map(t => t.id);
+  // Remove IDs selecionados que não pertencem mais ao mês atual
+  const currentMonthIdSet = new Set((m.transactions || []).map(t => t.id));
+  Array.from(selectedTxIds).forEach(id => { if (!currentMonthIdSet.has(id)) selectedTxIds.delete(id); });
+  if (bulkSelectMode) updateBulkActionBarUI();
+
   const fragment = createSafeFragment();
   filtered.forEach((t) => {
+    const isSelectedBulk = bulkSelectMode && selectedTxIds.has(t.id);
     const tr = document.createElement('tr');
-    tr.className = 'tx-row-item';
+    tr.className = 'tx-row-item' + (isSelectedBulk ? ' is-bulk-selected' : '');
+    tr.setAttribute('data-txid', t.id);
 
     let typeBadge = 'badge-danger';
     let valClass = 'val-neg';
@@ -10733,7 +10906,10 @@ function renderTransactionsTable() {
         </td>`
     };
 
-    tr.innerHTML = colOrder.map(k => cellsMap[k] || '').join('');
+    const bulkTd = bulkSelectMode
+      ? `<td class="col-bulk-check"><input type="checkbox" class="tx-bulk-check" ${isSelectedBulk ? 'checked' : ''} onchange="toggleTxBulkSelection('${escapeJsStr(t.id)}', this.checked)" aria-label="Selecionar movimentação"></td>`
+      : '';
+    tr.innerHTML = bulkTd + colOrder.map(k => cellsMap[k] || '').join('');
     fragment.appendChild(tr);
   });
   appendSafeFragment(tbody, fragment);
@@ -13367,7 +13543,7 @@ function editTransaction(txId) {
   setTxType(foundTx.type);
   handleTypeChange();
 
-  document.getElementById('txDate').value = foundTx.date;
+  document.getElementById('txDate').value = getEffectiveTransactionDate(foundTx, found.year, found.monthIdx);
   const txAuthorVal = (foundTx.author || 'USUÁRIO').toUpperCase();
   setTxAuthorPill(txAuthorVal);
 
@@ -13502,10 +13678,13 @@ function saveTransaction(e) {
       const totalCount = newParceladoMatch ? parseInt(newParceladoMatch[1], 10) : (parseInt(originalTx.installmentCount, 10) || 1);
       const cleanBaseDesc = rawDescription.replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || originalTx.baseDescription || rawDescription;
 
-      // Verificar se o usuário deslocou o mês/ano desta parcela (ex: moveu para meses atrás)
-      const deltaMonths = (yearTarget * 12 + monthTarget) - (origYear * 12 + origMonth);
+      // Compara o mês da DATA DA COMPRA (original vs editada), e NÃO com o mês da fatura!
+      // Assim, editar descrição/valor/categoria de uma parcela de 2 meses atrás NUNCA a tira do mês atual.
+      const origPurchaseIso = getEffectiveTransactionDate(originalTx, origYear, origMonth);
+      const origPurchaseInfo = parseTxDateInfo(origPurchaseIso);
+      const deltaPurchaseMonths = (yearTarget * 12 + monthTarget) - (origPurchaseInfo.year * 12 + origPurchaseInfo.monthIdx);
 
-      if (deltaMonths !== 0 || newParceladoMatch) {
+      if (deltaPurchaseMonths !== 0 || newParceladoMatch) {
         // Se houve mudança de mês/ano ou mudança no número de parcelas (PARCELADO NX),
         // coletamos as parcelas existentes do grupo (para preservar IDs quando possível) e reagendamos todas cronologicamente!
         const existingGroupTxs = [];
@@ -13527,9 +13706,8 @@ function saveTransaction(e) {
         // O mês de início da 1ª parcela (índice 0):
         // Se o usuário escolheu 'PARCELADO NX' explicitamente, a data escolhida (#txDate) já é o início da 1ª parcela;
         // Se manteve 'PARCELADO: RESTAM X' e apenas mudou a data daquela parcela (origInstIdx), recuamos origInstIdx meses.
-        const groupStartAbs = newParceladoMatch
-          ? (yearTarget * 12 + monthTarget)
-          : ((yearTarget * 12 + monthTarget) - origInstIdx);
+        // Como #txDate representa a data real da compra (1ª parcela), o início do grupo é exatamente o mês escolhido!
+        const groupStartAbs = yearTarget * 12 + monthTarget;
 
         const perInstVal = newParceladoMatch
           ? computeInstallmentBreakdown(value, totalCount, valMode).baseInstallmentValue
@@ -13590,6 +13768,7 @@ function saveTransaction(e) {
           ...originalTx,
           id: editId,
           date,
+          purchaseDate: date,
           type,
           description: lockedDesc,
           baseDescription: cleanBaseDesc,
@@ -13608,6 +13787,8 @@ function saveTransaction(e) {
                 if (t.purchaseGroupId === grpId && t.id !== editId) {
                   const tIdx = parseInt(t.installmentIndex, 10) || 1;
                   const tTot = parseInt(t.installmentCount || t.installmentTotal, 10) || totalCount;
+                  t.date = date;
+                  t.purchaseDate = date;
                   t.baseDescription = cleanBaseDesc;
                   t.description = (tTot > 1) ? `${cleanBaseDesc} (${tIdx}/${tTot})` : cleanBaseDesc;
                   t.author = author;
@@ -13619,8 +13800,9 @@ function saveTransaction(e) {
           }
         });
 
-        const targetMonthsArr = ensureTargetYearExists(yearTarget);
-        targetMonthsArr[monthTarget].transactions.push(updatedTx);
+        // Preserva rigorosamente o mês da fatura onde a parcela estava (origYear, origMonth)
+        const targetMonthsArr = ensureTargetYearExists(origYear);
+        targetMonthsArr[origMonth].transactions.push(updatedTx);
         appData.months = appData.years[currentYear].months;
         closeModal('modalTransaction');
         persistData();
