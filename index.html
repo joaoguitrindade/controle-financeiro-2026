@@ -4775,6 +4775,78 @@
       color: var(--success, #00a868);
     }
 
+    /* Quadro fixo de parcela atual ao lado da descrição (tabela + modal) */
+    .tx-desc-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .tx-inst-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid rgba(0, 168, 104, 0.28);
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+      line-height: 1.25;
+    }
+
+    .tx-desc-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tx-desc-input-row input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .tx-inst-lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 10px;
+      min-height: 40px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid rgba(0, 168, 104, 0.32);
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+      cursor: not-allowed;
+    }
+
+    .scan-reconcile-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      margin-top: 8px;
+      border-radius: 10px;
+      background: var(--bg-card-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.75rem;
+    }
+
     .scan-dedup-banner {
       display: flex;
       align-items: center;
@@ -5687,7 +5759,10 @@
       <!-- 3. DESCRIÇÃO + ATALHOS CONTEXTUAIS (FILTRADOS PELO TIPO) -->
       <div class="form-group" style="margin-bottom: 6px;">
         <label for="txDescription">Descrição</label>
-        <input type="text" id="txDescription" class="form-control" placeholder="Ex: Supermercado, Uber, Almoço..." required autocomplete="off">
+        <div class="tx-desc-input-row">
+          <input type="text" id="txDescription" class="form-control" placeholder="Ex: Supermercado, Uber, Almoço..." required autocomplete="off">
+          <span id="txInstallmentLockBadge" class="tx-inst-lock-pill" style="display: none;" title="Indicação da parcela atual (fixa, não editável)"></span>
+        </div>
       </div>
 
       <div class="quick-chips-wrapper" id="txQuickChipsContainer">
@@ -6908,6 +6983,13 @@
         </label>
       </div>
       <div id="scanStagingList" class="scan-staging-list"></div>
+      <div class="scan-reconcile-bar">
+        <label for="scanBankTotalInput" style="margin: 0; color: var(--text-muted); font-weight: 600;">Conferir com total da fatura no banco (opcional):</label>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <input type="text" id="scanBankTotalInput" class="form-control font-mono" style="width: 118px; min-height: 30px !important; padding: 3px 8px !important; font-size: 0.78rem !important; text-align: right;" placeholder="R$ 0,00" oninput="updateScannedSelectionSummary()">
+          <span id="scanReconcileDiffBadge" class="badge" style="display: none;"></span>
+        </div>
+      </div>
 
       <div class="scan-footer-bar">
         <div class="scan-footer-summary">
@@ -10568,11 +10650,22 @@ function renderTransactionsTable() {
       ? effectiveIsoDate.split('-').reverse().slice(0, 2).join('/')
       : '-';
 
+    const instMatchDesc = String(t.description || '').match(/\((\d{1,2})\/(\d{1,2})\)\s*$/);
+    const curInstNum = parseInt(t.installmentIndex, 10) || (instMatchDesc ? parseInt(instMatchDesc[1], 10) : 0);
+    const totInstNum = parseInt(t.installmentCount || t.installmentTotal, 10) || (instMatchDesc ? parseInt(instMatchDesc[2], 10) : 0);
+    const displayDesc = String(t.baseDescription || t.description || '').replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/g, '').trim() || String(t.description || '');
+    const instBoxHtml = (totInstNum > 1 && curInstNum >= 1)
+      ? `<span class="tx-inst-box" title="Parcela ${curInstNum} de ${totInstNum}">${curInstNum}/${totInstNum}</span>`
+      : '';
+
     const cellsMap = {
       date: `<td class="col-date">${dateFormatted}</td>`,
       desc: `
         <td class="col-desc">
-          <strong class="tx-title">${escapeHtml(t.description)}</strong>
+          <div class="tx-desc-line">
+            <strong class="tx-title">${escapeHtml(displayDesc)}</strong>
+            ${instBoxHtml}
+          </div>
           <div class="mobile-tx-meta">
             <span>${escapeHtml(dateFormatted)}</span>
             <span>•</span>
@@ -10744,8 +10837,15 @@ function isSameFinancialTransaction(cand, ref) {
 
   // 2) Diferença de data: tolera ±1 dia (autorização vs processamento bancário) ou mesmo mês se parcela coincidir
   const diffDays = getDateDiffDays(cand.date, ref.date);
-  const sameInstallment = (cand.instTotal > 1 && (ref.installmentCount || ref.installmentTotal) > 1 &&
-    cand.instCurrent === ref.installmentIndex && cand.instTotal === (ref.installmentCount || ref.installmentTotal));
+  const refInstTot = parseInt(ref.installmentCount || ref.installmentTotal || ref.instTotal, 10) || 1;
+  const refInstCur = parseInt(ref.installmentIndex || ref.instCurrent, 10) || 1;
+  const candInstTot = parseInt(cand.instTotal || cand.installmentCount, 10) || 1;
+  const candInstCur = parseInt(cand.instCurrent || cand.installmentIndex, 10) || 1;
+  // Se ambos são parcelados e possuem números de parcela diferentes (ex: 2/6 vs 4/6), NUNCA são duplicatas!
+  if ((candInstTot > 1 || refInstTot > 1) && (candInstCur !== refInstCur || candInstTot !== refInstTot)) {
+    return false;
+  }
+  const sameInstallment = (candInstTot > 1 && refInstTot > 1 && candInstCur === refInstCur && candInstTot === refInstTot);
 
   if (diffDays !== null && diffDays > 2 && !sameInstallment) {
     // Ainda verifica se a descrição é idêntica dentro do mesmo mês (ex: data genérica dia 01)
@@ -11151,7 +11251,13 @@ function deduplicateBatchCandidates(candidatesList) {
   let overlapRemoved = 0;
 
   for (const cand of (candidatesList || [])) {
-    const alreadyInBatch = unique.some(prev => isSameFinancialTransaction(cand, prev));
+    const alreadyInBatch = unique.some(prev => {
+      // Se ambos vieram do MESMO print (ex: 2 corridas de Uber de R$ 15,90 no mesmo dia), preserva os dois!
+      if (typeof cand._sourcePrintIdx === 'number' && typeof prev._sourcePrintIdx === 'number' && cand._sourcePrintIdx === prev._sourcePrintIdx) {
+        return false;
+      }
+      return isSameFinancialTransaction(cand, prev);
+    });
     if (alreadyInBatch) {
       overlapRemoved++;
       continue;
@@ -11455,7 +11561,7 @@ async function analyzeQueuedInvoiceFiles() {
       renderInvoiceQueue();
       setInvoiceScanProgress(25, `Otimizando e analisando ${totalFiles} print(s) com IA...`);
       try {
-        allExtracted = await scanInvoiceBatchViaSupabaseEdge(queuedInvoiceFiles);
+        allExtracted = (await scanInvoiceBatchViaSupabaseEdge(queuedInvoiceFiles)).map(it => ({ ...it, _sourcePrintIdx: 0 }));
         queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
         setInvoiceScanProgress(100, `Leitura concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
         usedCloudAI = true;
@@ -11497,7 +11603,7 @@ async function analyzeQueuedInvoiceFiles() {
               }
             }
           });
-          const items = parseBrazilianInvoiceText(res?.data?.text || '', currentYear, currentMonthIdx);
+          const items = parseBrazilianInvoiceText(res?.data?.text || '', currentYear, currentMonthIdx).map(it => ({ ...it, _sourcePrintIdx: i }));
           entry.status = 'done';
           entry.count = items.length;
           allExtracted.push(...items);
@@ -11612,7 +11718,7 @@ function renderScannedStagingList() {
       row.className = `scan-item-row ${item.selected ? 'is-selected' : ''} ${item.isDuplicate ? 'is-duplicate' : ''}`;
       row.innerHTML = `
         <div class="scan-item-top">
-          <input type="checkbox" ${item.selected ? 'checked' : ''} ${item.isDuplicate ? 'disabled title="Bloqueado: lançamento já existe neste mês"' : ''} onchange="updateScannedItemField(${idx}, 'selected', this.checked)" aria-label="Selecionar item">
+          <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="updateScannedItemField(${idx}, 'selected', this.checked)" aria-label="Selecionar item">
           <input type="text" class="form-control scan-desc-input" value="${escapeHtml(item.description)}" onchange="updateScannedItemField(${idx}, 'description', this.value)" placeholder="Descrição">
           <input type="number" step="0.01" class="form-control font-mono scan-val-input" value="${(parseFloat(item.value) || 0).toFixed(2)}" onchange="updateScannedItemField(${idx}, 'value', parseFloat(this.value) || 0)">
           <button type="button" class="btn-icon" style="color: var(--danger);" onclick="removeScannedItem(${idx})" title="Remover">&times;</button>
@@ -11628,7 +11734,7 @@ function renderScannedStagingList() {
             <span>/</span>
             <input type="number" min="1" max="48" class="form-control font-mono" style="width: 44px; min-height: 28px !important; padding: 2px 5px !important; text-align: center; font-size: 0.74rem !important;" value="${item.instTotal || 1}" onchange="updateScannedInstallment(${idx}, null, this.value)" aria-label="Total de parcelas">
           </div>
-          ${item.isDuplicate ? '<span class="badge badge-warning" title="Já existe um lançamento idêntico ou semelhante neste mês">Já lançado (bloqueado)</span>' : ''}
+          ${item.isDuplicate ? '<span class="badge badge-warning" title="Desmarcado por padrão por parecer já existir no mês. Marque a caixinha se for uma compra diferente.">Possível repetida (marque se for outra)</span>' : ''}
         </div>
       `;
       listEl.appendChild(row);
@@ -11640,10 +11746,6 @@ function renderScannedStagingList() {
 
 function updateScannedItemField(idx, field, val) {
   if (!scannedInvoiceCandidates[idx]) return;
-  if (field === 'selected' && scannedInvoiceCandidates[idx].isDuplicate) {
-    scannedInvoiceCandidates[idx].selected = false;
-    return;
-  }
   scannedInvoiceCandidates[idx][field] = val;
   if (field === 'description' || field === 'value' || field === 'date') {
     const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
@@ -11687,16 +11789,39 @@ function addManualScannedRow() {
 }
 
 function updateScannedSelectionSummary() {
-  const selected = scannedInvoiceCandidates.filter(i => i.selected && !i.isDuplicate && (parseFloat(i.value) || 0) > 0);
+  const selected = scannedInvoiceCandidates.filter(i => i.selected && (parseFloat(i.value) || 0) > 0);
   const sum = selected.reduce((acc, i) => acc + (parseFloat(i.value) || 0), 0);
   const sumEl = document.getElementById('scanSelectedSummary');
   const totEl = document.getElementById('scanSelectedTotal');
   const btn = document.getElementById('btnConfirmImportScanned');
-  if (sumEl) sumEl.textContent = `${selected.length} ${selected.length === 1 ? 'novo selecionado' : 'novos selecionados'}`;
+  if (sumEl) sumEl.textContent = `${selected.length} ${selected.length === 1 ? 'selecionado' : 'selecionados'}`;
   if (totEl) totEl.textContent = formatBRL(sum);
   if (btn) {
     btn.disabled = selected.length === 0;
-    btn.textContent = selected.length > 0 ? `Importar (${selected.length})` : 'Nada Novo p/ Importar';
+    btn.textContent = selected.length > 0 ? `Importar (${selected.length})` : 'Nada Selecionado';
+  }
+
+  // Conferência em tempo real contra o valor total da fatura no banco
+  const bankTotalRaw = document.getElementById('scanBankTotalInput')?.value || '';
+  const diffBadge = document.getElementById('scanReconcileDiffBadge');
+  if (diffBadge) {
+    const bankTotal = parseSafeMoneyValue(bankTotalRaw);
+    if (bankTotal > 0) {
+      const diff = Math.round((bankTotal - sum) * 100) / 100;
+      diffBadge.style.display = 'inline-flex';
+      if (Math.abs(diff) <= 0.02) {
+        diffBadge.className = 'badge badge-success';
+        diffBadge.textContent = '✅ Bateu exato com a fatura!';
+      } else if (diff > 0) {
+        diffBadge.className = 'badge badge-warning';
+        diffBadge.textContent = `⚠️ Faltam ${formatBRL(diff)}`;
+      } else {
+        diffBadge.className = 'badge badge-danger';
+        diffBadge.textContent = `⚠️ Excede ${formatBRL(Math.abs(diff))}`;
+      }
+    } else {
+      diffBadge.style.display = 'none';
+    }
   }
 }
 
@@ -11718,7 +11843,7 @@ function updateScannedInstallment(idx, newCur, newTot) {
 }
 
 function confirmImportScannedTransactions() {
-  const selected = scannedInvoiceCandidates.filter(i => i.selected && !i.isDuplicate && (parseFloat(i.value) || 0) > 0);
+  const selected = scannedInvoiceCandidates.filter(i => i.selected && (parseFloat(i.value) || 0) > 0);
   if (selected.length === 0) {
     showToast('⚠️ Nenhum lançamento novo selecionado para importar.', 2600);
     return;
@@ -11734,7 +11859,8 @@ function confirmImportScannedTransactions() {
   let blockedDupCount = 0;
 
   selected.forEach((item, idx) => {
-    if (detectInvoiceDuplicate(item, m.transactions)) {
+    // Só bloqueia automaticamente se NÃO foi desbloqueado manualmente pelo usuário
+    if (!item.isDuplicate && detectInvoiceDuplicate(item, m.transactions)) {
       blockedDupCount++;
       return;
     }
@@ -12826,6 +12952,8 @@ function findTransactionAnywhere(txId) {
 
 function openNewTransactionModal() {
   document.getElementById('txId').value = '';
+  const _lockBadgeNew = document.getElementById('txInstallmentLockBadge');
+  if (_lockBadgeNew) { _lockBadgeNew.textContent = ''; _lockBadgeNew.style.display = 'none'; }
   document.getElementById('formTransaction').reset();
   document.getElementById('modalTxTitle').textContent = 'Nova Movimentação';
   document.getElementById('btnSaveTx').textContent = 'Salvar Movimentação';
@@ -12861,8 +12989,22 @@ function editTransaction(txId) {
   const txAuthorVal = (foundTx.author || 'USUÁRIO').toUpperCase();
   setTxAuthorPill(txAuthorVal);
 
-  // Se for uma parcela de compra parcelada, restaura a descrição base ou mantém a descrição limpa
-  document.getElementById('txDescription').value = foundTx.description;
+  // Se for uma parcela de compra parcelada, exibe apenas a descrição limpa e trava a parcela no quadro ao lado
+  const editInstMatch = String(foundTx.description || '').match(/\((\d{1,2})\/(\d{1,2})\)\s*$/);
+  const editCurInst = parseInt(foundTx.installmentIndex, 10) || (editInstMatch ? parseInt(editInstMatch[1], 10) : 0);
+  const editTotInst = parseInt(foundTx.installmentCount || foundTx.installmentTotal, 10) || (editInstMatch ? parseInt(editInstMatch[2], 10) : 0);
+  const cleanEditDesc = String(foundTx.baseDescription || foundTx.description || '').replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/g, '').trim();
+  document.getElementById('txDescription').value = cleanEditDesc;
+  const lockBadgeEl = document.getElementById('txInstallmentLockBadge');
+  if (lockBadgeEl) {
+    if (editTotInst > 1 && editCurInst >= 1) {
+      lockBadgeEl.textContent = `🔒 ${editCurInst}/${editTotInst}`;
+      lockBadgeEl.style.display = 'inline-flex';
+    } else {
+      lockBadgeEl.textContent = '';
+      lockBadgeEl.style.display = 'none';
+    }
+  }
   setTxInstallmentValueMode('total');
   setTxAmount(foundTx.value);
 
@@ -12948,7 +13090,30 @@ function saveTransaction(e) {
     const newParceladoMatch = (type === 'SAÍDA') ? installment.match(/^PARCELADO (\d+)X$/) : null;
     if (newParceladoMatch && (!originalTx || !originalTx.purchaseGroupId)) {
       // Remove a antiga (já removida acima) e cai no fluxo de geração de N parcelas abaixo!
-    } else if (originalTx && originalTx.purchaseGroupId) {
+    } else if (originalTx && (originalTx.purchaseGroupId || originalTx.isInstallment || /\(\d{1,2}\/\d{1,2}\)/.test(String(originalTx.description || '')))) {
+      if (!originalTx.purchaseGroupId) {
+        const legacyMatch = String(originalTx.description || '').match(/\((\d{1,2})\/(\d{1,2})\)/);
+        const legacyBase = String(originalTx.baseDescription || originalTx.description || '').replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/g, '').trim().toLowerCase();
+        const legacyTot = parseInt(originalTx.installmentCount || originalTx.installmentTotal, 10) || (legacyMatch ? parseInt(legacyMatch[2], 10) : 1);
+        const newGrpId = 'grp_mig_' + Date.now();
+        originalTx.purchaseGroupId = newGrpId;
+        if (!originalTx.installmentIndex && legacyMatch) originalTx.installmentIndex = parseInt(legacyMatch[1], 10);
+        if (!originalTx.installmentCount && legacyTot > 1) originalTx.installmentCount = legacyTot;
+        Object.keys(appData.years || {}).forEach(yKey => {
+          (appData.years[yKey]?.months || []).forEach(mObj => {
+            (mObj.transactions || []).forEach(t => {
+              const tBase = String(t.baseDescription || t.description || '').replace(/\s*\(\d{1,2}\/\d{1,2}\)\s*$/g, '').trim().toLowerCase();
+              const tM = String(t.description || '').match(/\((\d{1,2})\/(\d{1,2})\)/);
+              const tTot = parseInt(t.installmentCount || t.installmentTotal, 10) || (tM ? parseInt(tM[2], 10) : 1);
+              if (!t.purchaseGroupId && tBase === legacyBase && tTot === legacyTot && t.bank === originalTx.bank) {
+                t.purchaseGroupId = newGrpId;
+                if (!t.installmentIndex && tM) t.installmentIndex = parseInt(tM[1], 10);
+                if (!t.installmentCount && tTot > 1) t.installmentCount = tTot;
+              }
+            });
+          });
+        });
+      }
       // Caso 1B: Edição de uma compra que já faz parte de um grupo parcelado (purchaseGroupId)
       const grpId = originalTx.purchaseGroupId;
       const origInstIdx = (parseInt(originalTx.installmentIndex, 10) || 1) - 1;
@@ -12997,8 +13162,8 @@ function saveTransaction(e) {
           const tY = Math.floor(targetAbs / 12);
           const tM = ((targetAbs % 12) + 12) % 12;
           const targetMonths = ensureTargetYearExists(tY);
-          const origY = Math.floor(startAbsMonth / 12);
-          const origM = ((startAbsMonth % 12) + 12) % 12;
+          const origY = Math.floor(groupStartAbs / 12);
+          const origM = ((groupStartAbs % 12) + 12) % 12;
           const maxD = new Date(origY, origM + 1, 0).getDate();
           const safeD = String(Math.min(parseInt(dayStr, 10) || 1, maxD)).padStart(2, '0');
           const mStr = String(origM + 1).padStart(2, '0');
@@ -13036,13 +13201,16 @@ function saveTransaction(e) {
         showToast(`✅ Parcelas reagendadas com sucesso para os meses correspondentes!`, 3000);
         return;
       } else {
-        // Mesma data/mês: atualiza a parcela editada e sincroniza Autor, Banco, Categoria e Valor nas demais parcelas do grupo
+        // Mesma data/mês: mantém parcela travada e propaga Descrição, Autor, Banco e Categoria para TODOS os meses do grupo
+        const curIdxNum = parseInt(originalTx.installmentIndex, 10) || 1;
+        const lockedDesc = (totalCount > 1) ? `${cleanBaseDesc} (${curIdxNum}/${totalCount})` : cleanBaseDesc;
         const updatedTx = {
           ...originalTx,
           id: editId,
           date,
           type,
-          description: rawDescription,
+          description: lockedDesc,
+          baseDescription: cleanBaseDesc,
           value,
           category,
           bank,
@@ -13056,6 +13224,10 @@ function saveTransaction(e) {
             yMonths.forEach(mObj => {
               (mObj.transactions || []).forEach(t => {
                 if (t.purchaseGroupId === grpId && t.id !== editId) {
+                  const tIdx = parseInt(t.installmentIndex, 10) || 1;
+                  const tTot = parseInt(t.installmentCount || t.installmentTotal, 10) || totalCount;
+                  t.baseDescription = cleanBaseDesc;
+                  t.description = (tTot > 1) ? `${cleanBaseDesc} (${tIdx}/${tTot})` : cleanBaseDesc;
                   t.author = author;
                   t.bank = bank;
                   t.category = category;
