@@ -4125,6 +4125,11 @@
       60% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
     }
 
+    @keyframes cfSyncSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
     .topbar-sync-status {
       background: var(--bg-card-subtle) !important;
       border: 1px solid var(--border-subtle) !important;
@@ -4133,6 +4138,29 @@
       font-size: 0.73rem !important;
       font-weight: 600 !important;
       color: var(--text-muted) !important;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .topbar-sync-status:hover {
+      background: var(--bg-card) !important;
+      border-color: var(--border-strong) !important;
+    }
+
+    .topbar-sync-status:active {
+      transform: scale(0.97);
+    }
+
+    .topbar-sync-status .cloud-sync-icon {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    .topbar-sync-status.is-syncing .cloud-sync-icon {
+      animation: cfSyncSpin 0.85s linear infinite;
+      opacity: 1;
     }
 
     .topbar-sync-status .cloud-dot {
@@ -5304,10 +5332,11 @@
           <span id="themeToggleText" style="display:none;">Modo Escuro</span>
         </button>
 
-        <div id="badgeSupabaseCloud" class="topbar-sync-status" title="Banco de dados em nuvem Supabase ativo">
+        <button type="button" id="badgeSupabaseCloud" class="topbar-sync-status" onclick="CloudSyncEngine.manualSync()" title="Clique para sincronizar agora com a nuvem (PC ↔ Celular)" aria-label="Sincronizar com a nuvem">
           <span class="cloud-dot"></span>
+          <svg class="cloud-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
           <span class="cloud-text hide-mobile">Sincronizado</span>
-        </div>
+        </button>
 
         <div class="topbar-divider hide-mobile"></div>
 
@@ -7127,6 +7156,13 @@ function escapeJsStr(value) {
     .replace(/>/g, '&gt;');
 }
 
+function sanitizeCssColor(value, fallback = '#2563eb') {
+  const s = String(value ?? '').trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(s)) return s;
+  if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/.test(s)) return s;
+  return fallback;
+}
+
 // ==========================================
 
 function createSafeFragment() {
@@ -7587,11 +7623,24 @@ const LocalVaultEngine = {
         syncedToCloud: !!syncedToCloud
       };
 
-      localStorage.setItem(this.getVaultKey(userId), JSON.stringify(record));
-      // Mantém compatibilidade com a chave global de contingência
-      localStorage.setItem('cf_contingency_backup', JSON.stringify(record));
+      const recordStr = JSON.stringify(record);
+      try {
+        localStorage.setItem(this.getVaultKey(userId), recordStr);
+      } catch (quotaErr) {
+        // Libera espaço do histórico e contingência se o navegador atingir o limite de 5MB do localStorage
+        try {
+          localStorage.removeItem(this.getHistoryKey(userId));
+          localStorage.removeItem('cf_contingency_backup');
+          localStorage.setItem(this.getVaultKey(userId), recordStr);
+        } catch (retryErr) {
+          console.warn("LocalStorage sem espaço para snapshot principal:", retryErr);
+        }
+      }
 
-      // Salva no histórico rotativo de pontos de restauração (máximo 5 snapshots distintos)
+      // Mantém compatibilidade com a chave global de contingência (best-effort)
+      try { localStorage.setItem('cf_contingency_backup', recordStr); } catch (e) {}
+
+      // Salva no histórico rotativo de pontos de restauração (máximo 3 snapshots distintos para economizar cota)
       if (record.artifactCount > 0) {
         let history = [];
         try {
@@ -7600,11 +7649,16 @@ const LocalVaultEngine = {
         } catch (e) { history = []; }
 
         const lastEntry = history[0];
-        // Evita duplicar snapshots idênticos em menos de 10 segundos se a contagem for igual
         if (!lastEntry || lastEntry.artifactCount !== record.artifactCount || (record.updatedAt - lastEntry.updatedAt) > 10000) {
           history.unshift(record);
-          if (history.length > 5) history = history.slice(0, 5);
-          localStorage.setItem(this.getHistoryKey(userId), JSON.stringify(history));
+          if (history.length > 3) history = history.slice(0, 3);
+          try {
+            localStorage.setItem(this.getHistoryKey(userId), JSON.stringify(history));
+          } catch (histQuotaErr) {
+            try {
+              localStorage.setItem(this.getHistoryKey(userId), JSON.stringify(history.slice(0, 1)));
+            } catch (e) {}
+          }
         }
       }
       return encPayload;
@@ -7650,13 +7704,41 @@ const LocalVaultEngine = {
 const CloudSyncEngine = {
   syncTimeout: null,
   isSyncing: false,
+  isPulling: false,
   pendingSync: false,
   debounceMs: 350,
   currentSyncPromise: null,
+  realtimeChannel: null,
+  pollTimer: null,
+  pollIntervalMs: 20000,
+  lastPullAt: 0,
+  lastCloudUpdatedAt: null,
+  lastSessionWarnAt: 0,
+
+  async ensureValidSession() {
+    if (!supabaseClient) return false;
+    try {
+      const { data, error } = await supabaseClient.auth.getSession();
+      if (!error && data && data.session && data.session.access_token) {
+        // Renova proativamente se faltar menos de 60s para expirar
+        const expMs = (data.session.expires_at || 0) * 1000;
+        if (expMs && (expMs - Date.now()) < 60000) {
+          const refreshed = await supabaseClient.auth.refreshSession();
+          return !!(refreshed && refreshed.data && refreshed.data.session);
+        }
+        return true;
+      }
+      const refreshed = await supabaseClient.auth.refreshSession();
+      return !!(refreshed && refreshed.data && refreshed.data.session);
+    } catch (e) {
+      return false;
+    }
+  },
 
   schedule() {
     if (!authenticatedUserId || !appData || !activeSessionKey) return;
     this.pendingSync = true;
+    updateCloudStatusBadge('syncing');
 
     // 1. Gravação imediata no Cofre Local Criptografado (0ms de janela de perda)
     LocalVaultEngine.saveSnapshot(
@@ -7697,9 +7779,20 @@ const CloudSyncEngine = {
 
     this.isSyncing = true;
     this.pendingSync = false;
+    updateCloudStatusBadge('syncing');
 
     this.currentSyncPromise = (async () => {
       try {
+        const sessionOk = await this.ensureValidSession();
+        if (!sessionOk) {
+          updateCloudStatusBadge(false);
+          if (Date.now() - this.lastSessionWarnAt > 30000) {
+            this.lastSessionWarnAt = Date.now();
+            showToast("⚠️ Sessão expirada na nuvem. Saia e entre novamente para sincronizar.", 5000);
+          }
+          return;
+        }
+
         const encPayload = await LocalVaultEngine.saveSnapshot(
           authenticatedUserId,
           appData,
@@ -7710,6 +7803,7 @@ const CloudSyncEngine = {
           false
         ) || await encryptDataAES(JSON.stringify(appData), activeSessionKey);
 
+        const nowIso = new Date().toISOString();
         const { error } = await supabaseClient
           .from('user_financial_data')
           .upsert({
@@ -7718,10 +7812,11 @@ const CloudSyncEngine = {
             salt: activeUserSalt,
             avatar_color: activeAvatarColor,
             display_name: activeDisplayName || activeUsername,
-            updated_at: new Date().toISOString()
-          });
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
 
         if (!error) {
+          this.lastCloudUpdatedAt = nowIso;
           updateCloudStatusBadge(true);
           // Marca o snapshot local como sincronizado com a nuvem
           await LocalVaultEngine.saveSnapshot(
@@ -7750,6 +7845,214 @@ const CloudSyncEngine = {
     })();
 
     return this.currentSyncPromise;
+  },
+
+  async pullFromCloud(options = {}) {
+    const { force = false, silent = true } = options;
+    if (!supabaseClient || !authenticatedUserId || !activeSessionKey) return { updated: false, status: 'unauthenticated' };
+    if (this.isPulling) return { updated: false, status: 'busy' };
+    if ((this.isSyncing || this.pendingSync) && !force) return { updated: false, status: 'pushing' };
+    if (!force && (Date.now() - this.lastPullAt) < 2500) return { updated: false, status: 'throttled' };
+
+    this.isPulling = true;
+    this.lastPullAt = Date.now();
+    if (!silent) updateCloudStatusBadge('syncing');
+
+    try {
+      const sessionOk = await this.ensureValidSession();
+      if (!sessionOk) {
+        updateCloudStatusBadge(false);
+        if (!silent) {
+          showToast("⚠️ Sessão expirada. Faça login novamente para sincronizar.", 4500);
+        }
+        return { updated: false, status: 'session_expired' };
+      }
+
+      const { data: row, error } = await supabaseClient
+        .from('user_financial_data')
+        .select('*')
+        .eq('user_id', authenticatedUserId)
+        .maybeSingle();
+
+      if (error) {
+        console.warn("Erro ao buscar atualizações do Supabase:", error.message);
+        updateCloudStatusBadge(false);
+        if (!silent) showToast("⚠️ Não foi possível consultar a nuvem agora.", 3500);
+        return { updated: false, status: 'error' };
+      }
+
+      if (!row || !row.encrypted_data) {
+        updateCloudStatusBadge(true);
+        return { updated: false, status: 'empty' };
+      }
+
+      // Se a senha foi alterada em outro dispositivo (salt diferente), solicita novo login
+      if (row.salt && activeUserSalt && row.salt !== activeUserSalt) {
+        updateCloudStatusBadge(false);
+        showToast("🔐 Sua senha foi alterada em outro dispositivo. Faça login novamente.", 5500);
+        return { updated: false, status: 'salt_changed' };
+      }
+
+      // Otimização: se o updated_at da nuvem for idêntico ao último já aplicado e não for force
+      if (!force && this.lastCloudUpdatedAt && row.updated_at && row.updated_at === this.lastCloudUpdatedAt) {
+        updateCloudStatusBadge(true);
+        return { updated: false, status: 'up_to_date' };
+      }
+
+      let cloudData = null;
+      try {
+        const decryptedStr = await decryptDataAES(row.encrypted_data, activeSessionKey);
+        cloudData = JSON.parse(decryptedStr);
+      } catch (decErr) {
+        console.warn("Falha ao descriptografar atualização da nuvem:", decErr);
+        updateCloudStatusBadge(false);
+        if (!silent) {
+          showToast("🔐 Não foi possível descriptografar os dados da nuvem. Faça login novamente.", 5000);
+        }
+        return { updated: false, status: 'decrypt_failed' };
+      }
+
+      const localRev = parseInt(appData?._meta?.revision, 10) || 0;
+      const cloudRev = parseInt(cloudData?._meta?.revision, 10) || 0;
+      const localTime = parseInt(appData?._meta?.updatedAt, 10) || 0;
+      const cloudRowMs = row.updated_at ? (Date.parse(row.updated_at) || 0) : 0;
+      const cloudTime = Math.max(parseInt(cloudData?._meta?.updatedAt, 10) || 0, cloudRowMs);
+
+      const localRec = LocalVaultEngine.loadLatestRecord(authenticatedUserId);
+      const hasUnsyncedLocal = !!(this.pendingSync || (localRec && localRec.syncedToCloud === false));
+
+      // Decisão de merge multi-dispositivo:
+      // 1. Se o aparelho NÃO tem edições pendentes: aceita nuvem sempre que a nuvem for mais nova (inclusive deleções feitas no PC!)
+      // 2. Se o aparelho TEM edições pendentes offline: só sobrescreve a nuvem se o timestamp local for estritamente mais recente
+      const cloudIsNewer = (cloudTime > localTime) || (cloudRev > localRev && cloudTime >= localTime - 2000);
+
+      if (hasUnsyncedLocal && localTime > cloudTime) {
+        // Alteração local é mais recente que a nuvem -> envia para a nuvem
+        this.lastCloudUpdatedAt = row.updated_at || this.lastCloudUpdatedAt;
+        this.schedule();
+        return { updated: false, status: 'local_newer_pushing' };
+      }
+
+      if (cloudIsNewer || (force && row.updated_at && row.updated_at !== this.lastCloudUpdatedAt && !hasUnsyncedLocal)) {
+        // Preserva o mês/ano que o usuário está visualizando se existir na estrutura nova
+        const prevMonthIdx = currentMonthIdx;
+        const prevYear = currentYear;
+
+        appData = cloudData;
+        if (row.avatar_color) activeAvatarColor = row.avatar_color;
+        if (row.display_name) activeDisplayName = row.display_name;
+        this.lastCloudUpdatedAt = row.updated_at || new Date().toISOString();
+
+        ensureMultiYearStructure();
+        if (appData.years && appData.years[prevYear]) {
+          currentYear = prevYear;
+          appData.months = appData.years[currentYear].months;
+        }
+        if (typeof prevMonthIdx === 'number' && prevMonthIdx >= 0 && prevMonthIdx < 12) {
+          currentMonthIdx = prevMonthIdx;
+        }
+
+        invalidateTotalsCache();
+        await LocalVaultEngine.saveSnapshot(
+          authenticatedUserId,
+          appData,
+          activeSessionKey,
+          activeUserSalt,
+          activeAvatarColor,
+          activeDisplayName || activeUsername,
+          true
+        );
+
+        applyThemeStyles();
+        renderUserHeader();
+        populateDropdowns();
+        renderAll();
+        updateCloudStatusBadge(true);
+
+        if (!silent) {
+          showToast("🔄 Dados atualizados da nuvem!", 2600);
+        }
+        return { updated: true, status: 'pulled' };
+      }
+
+      this.lastCloudUpdatedAt = row.updated_at || this.lastCloudUpdatedAt;
+      updateCloudStatusBadge(true);
+      return { updated: false, status: 'up_to_date' };
+    } catch (err) {
+      console.warn("Erro inesperado ao puxar dados do Supabase:", err);
+      updateCloudStatusBadge(false);
+      return { updated: false, status: 'exception' };
+    } finally {
+      this.isPulling = false;
+    }
+  },
+
+  async manualSync() {
+    if (!authenticatedUserId || !activeSessionKey) {
+      showToast("Faça login para sincronizar com a nuvem.", 2800);
+      return;
+    }
+    updateCloudStatusBadge('syncing');
+    if (this.pendingSync) {
+      await this.flushNow();
+    }
+    const res = await this.pullFromCloud({ force: true, silent: false });
+    if (res && res.status === 'up_to_date') {
+      showToast("✅ Tudo sincronizado com a nuvem!", 2200);
+    }
+  },
+
+  startLiveSync() {
+    this.stopLiveSync();
+    if (!supabaseClient || !authenticatedUserId) return;
+
+    // 1. Assinatura Supabase Realtime (atualização instantânea PC <-> Celular)
+    try {
+      if (typeof supabaseClient.channel === 'function') {
+        const chName = 'cf-sync-' + authenticatedUserId.slice(0, 12);
+        this.realtimeChannel = supabaseClient
+          .channel(chName)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'user_financial_data',
+              filter: `user_id=eq.${authenticatedUserId}`
+            },
+            (payload) => {
+              const incomingUpdatedAt = payload && payload.new ? payload.new.updated_at : null;
+              if (incomingUpdatedAt && this.lastCloudUpdatedAt && incomingUpdatedAt === this.lastCloudUpdatedAt) {
+                return; // Eco da própria gravação deste dispositivo
+              }
+              this.pullFromCloud({ force: false, silent: false });
+            }
+          )
+          .subscribe();
+      }
+    } catch (rtErr) {
+      console.warn("Realtime indisponível (usando polling automático):", rtErr);
+    }
+
+    // 2. Polling resiliente a cada 20s enquanto a aba está visível (funciona mesmo sem Replication habilitado no Supabase)
+    this.pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible' && authenticatedUserId && !this.isSyncing && !this.pendingSync) {
+        this.pullFromCloud({ force: false, silent: true });
+      }
+    }, this.pollIntervalMs);
+  },
+
+  stopLiveSync() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    if (this.realtimeChannel && supabaseClient) {
+      try {
+        supabaseClient.removeChannel(this.realtimeChannel);
+      } catch (e) {}
+      this.realtimeChannel = null;
+    }
   }
 };
 
@@ -7857,8 +8160,8 @@ async function restoreFromVaultSnapshot(idx) {
 function updateMyAvatarColor(hex) {
   if (!hex) return;
   activeAvatarColor = hex;
-  const avatarEl = document.getElementById('profileModalAvatar');
-  if (avatarEl) avatarEl.style.backgroundColor = hex;
+  const avatarEl = document.getElementById('myAccountAvatarPreview');
+  if (avatarEl) avatarEl.style.backgroundColor = sanitizeCssColor(hex, '#2563eb');
   persistData();
 }
 
@@ -7890,6 +8193,7 @@ async function changeMyPassword() {
     const newEncData = await encryptDataAES(JSON.stringify(appData), newKey);
 
     // 2. Grava primeiro o novo payload criptografado no banco para nunca deixar a conta órfã
+    const newUpdatedIso = new Date().toISOString();
     const { error: dbErr } = await supabaseClient
       .from('user_financial_data')
       .upsert({
@@ -7898,8 +8202,8 @@ async function changeMyPassword() {
         salt: newSaltB64,
         avatar_color: activeAvatarColor,
         display_name: activeDisplayName || activeUsername,
-        updated_at: new Date().toISOString()
-      });
+        updated_at: newUpdatedIso
+      }, { onConflict: 'user_id' });
 
     if (dbErr) {
       alert("❌ Erro ao gravar nova criptografia no banco: " + dbErr.message + ". Sua senha NÃO foi alterada.");
@@ -7918,13 +8222,14 @@ async function changeMyPassword() {
         avatar_color: activeAvatarColor,
         display_name: activeDisplayName || activeUsername,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'user_id' });
       alert("Erro ao atualizar senha no Supabase Auth: " + pwdErr.message);
       return;
     }
 
     activeSessionKey = newKey;
     activeUserSalt = newSaltB64;
+    if (CloudSyncEngine) CloudSyncEngine.lastCloudUpdatedAt = newUpdatedIso;
     await saveSessionKeyToTab(newKey);
     await LocalVaultEngine.saveSnapshot(
       authenticatedUserId,
@@ -8272,7 +8577,13 @@ async function restoreSessionKeyFromTab() {
 // ========================================================
 let autoLockThrottleTimer = null;
 function resetInactivityTimer() {
-  if (!authenticatedUserId || autoLockMinutes <= 0) return;
+  if (!authenticatedUserId || autoLockMinutes <= 0) {
+    if (autoLockTimer) {
+      clearTimeout(autoLockTimer);
+      autoLockTimer = null;
+    }
+    return;
+  }
 
   if (autoLockThrottleTimer) return;
   autoLockThrottleTimer = setTimeout(() => {
@@ -8538,20 +8849,28 @@ function getActiveUser() {
   };
 }
 
-function updateCloudStatusBadge(isOnline) {
+function updateCloudStatusBadge(status) {
   const badge = document.getElementById('badgeSupabaseCloud');
-  if (badge) {
-    if (isOnline) {
-      badge.style.background = '';
-      badge.style.color = '';
-      badge.innerHTML = '<span class="cloud-dot" style="background: #10B981;"></span> <span class="cloud-text hide-mobile">Sincronizado</span>';
-      badge.title = 'Conectado e sincronizado com o banco Supabase (PostgreSQL + RLS)';
-    } else {
-      badge.style.background = '';
-      badge.style.color = 'var(--danger)';
-      badge.innerHTML = '<span class="cloud-dot" style="background: var(--danger);"></span> <span class="cloud-text hide-mobile">Offline</span>';
-      badge.title = 'Verifique sua conexão ou status do serviço Supabase';
-    }
+  if (!badge) return;
+  const syncSvg = '<svg class="cloud-sync-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>';
+  if (status === 'syncing') {
+    badge.classList.add('is-syncing');
+    badge.style.background = '';
+    badge.style.color = 'var(--primary)';
+    badge.innerHTML = '<span class="cloud-dot" style="background: var(--primary);"></span> ' + syncSvg + ' <span class="cloud-text hide-mobile">Sincronizando...</span>';
+    badge.title = 'Sincronizando dados com a nuvem Supabase...';
+  } else if (status) {
+    badge.classList.remove('is-syncing');
+    badge.style.background = '';
+    badge.style.color = '';
+    badge.innerHTML = '<span class="cloud-dot" style="background: #10B981;"></span> ' + syncSvg + ' <span class="cloud-text hide-mobile">Sincronizado</span>';
+    badge.title = 'Conectado e sincronizado (clique para atualizar agora)';
+  } else {
+    badge.classList.remove('is-syncing');
+    badge.style.background = '';
+    badge.style.color = 'var(--danger)';
+    badge.innerHTML = '<span class="cloud-dot" style="background: var(--danger);"></span> ' + syncSvg + ' <span class="cloud-text hide-mobile">Offline</span>';
+    badge.title = 'Sem sincronização com a nuvem — clique para tentar novamente';
   }
 }
 
@@ -8737,9 +9056,12 @@ function initServiceWorkerAndOffline() {
   }
 
   window.addEventListener('online', () => {
-    showToast("🌐 Conexão restabelecida! Sincronizando com Supabase...", 2500);
-    updateCloudStatusBadge(true);
-    if (CloudSyncEngine) CloudSyncEngine.schedule();
+    showToast("🌐 Conexão restabelecida! Sincronizando com a nuvem...", 2500);
+    updateCloudStatusBadge('syncing');
+    if (CloudSyncEngine) {
+      // Puxa primeiro para evitar sobrescrever alterações feitas em outro dispositivo; se local for mais recente, sobe automaticamente
+      CloudSyncEngine.pullFromCloud({ force: true, silent: false });
+    }
   });
 
   window.addEventListener('offline', () => {
@@ -8747,10 +9069,21 @@ function initServiceWorkerAndOffline() {
     updateCloudStatusBadge(false);
   });
 
-  // No iOS Safari e Android Chrome, visibilitychange e pagehide garantem o flush antes do app ser suspenso
+  // No iOS Safari e Android Chrome:
+  // - Ao sair do app (hidden): faz flush imediato de pendências locais
+  // - Ao voltar para o app (visible): puxa atualizações feitas no PC/outro dispositivo!
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && CloudSyncEngine && CloudSyncEngine.pendingSync) {
+    if (!CloudSyncEngine) return;
+    if (document.visibilityState === 'hidden' && CloudSyncEngine.pendingSync) {
       CloudSyncEngine.flushNow();
+    } else if (document.visibilityState === 'visible' && authenticatedUserId && activeSessionKey) {
+      CloudSyncEngine.pullFromCloud({ force: false, silent: false });
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    if (CloudSyncEngine && authenticatedUserId && activeSessionKey) {
+      CloudSyncEngine.pullFromCloud({ force: false, silent: true });
     }
   });
 
@@ -8808,8 +9141,9 @@ async function reconcileCloudAndLocalData(userId, cloudData, pwdInput) {
       return { data: localData, recoveredFromLocal: true };
     }
 
-    // 2. Se o snapshot local tem revisão maior ou timestamp mais recente (alterações que não subiram antes de fechar a aba)
-    if ((localRev > cloudRev || (localTime > cloudTime && localRecord.syncedToCloud === false)) && localCount >= cloudCount) {
+    // 2. Só recupera do local se houver alterações OFFLINE não sincronizadas (syncedToCloud === false) estritamente mais recentes que a nuvem.
+    // Se o local já estava sincronizado, a nuvem sempre vence (garantindo que exclusões e edições feitas no PC sejam refletidas no celular).
+    if (localRecord.syncedToCloud === false && localTime > cloudTime) {
       return { data: localData, recoveredFromLocal: true };
     }
   } catch (e) {
@@ -8969,6 +9303,10 @@ async function handleLogin(e) {
     document.getElementById('dashboardMainContainer').style.display = 'block';
     document.querySelectorAll('.month-pill').forEach((el, i) => el.classList.toggle('active', i === currentMonthIdx));
     const bNav = document.getElementById('mobileBottomNav'); if (bNav && window.innerWidth <= 768) bNav.style.display = 'flex';
+    if (typeof row !== 'undefined' && row && row.updated_at) {
+      CloudSyncEngine.lastCloudUpdatedAt = row.updated_at;
+    }
+    CloudSyncEngine.startLiveSync();
     updateCloudStatusBadge(true);
     resetInactivityTimer();
     applyThemeStyles();
@@ -9061,7 +9399,7 @@ async function handleRegister(e) {
         avatar_color: color,
         display_name: name,
         updated_at: new Date().toISOString()
-      });
+      }, { onConflict: 'user_id' });
 
     if (dbErr) {
       console.error("Erro ao gravar dados no Supabase:", dbErr);
@@ -9082,6 +9420,7 @@ async function handleRegister(e) {
     await LocalVaultEngine.saveSnapshot(authUser.id, appData, key, saltB64, color, name, true);
     sessionStorage.setItem('cf_auth_username', activeUsername);
 
+    CloudSyncEngine.startLiveSync();
     document.getElementById('formAuthRegister').reset();
     document.getElementById('authScreen').style.display = 'none';
     document.getElementById('dashboardMainContainer').style.display = 'block';
@@ -9107,8 +9446,12 @@ async function handleRegister(e) {
 async function logout(msg) {
   // CORREÇÃO CRÍTICA: Garante o envio imediato de qualquer sincronização pendente ANTES de limpar a memória!
   try {
-    if (CloudSyncEngine && (CloudSyncEngine.pendingSync || CloudSyncEngine.isSyncing)) {
-      await CloudSyncEngine.flushNow();
+    if (CloudSyncEngine) {
+      CloudSyncEngine.stopLiveSync();
+      if (CloudSyncEngine.pendingSync || CloudSyncEngine.isSyncing) {
+        await CloudSyncEngine.flushNow();
+      }
+      CloudSyncEngine.lastCloudUpdatedAt = null;
     }
   } catch (flushErr) {
     console.warn("Aviso ao finalizar sync antes do logout:", flushErr);
@@ -10161,7 +10504,7 @@ function renderMonthlyView() {
       bCard.innerHTML = `
         <div class="bank-card-top-row">
           <div class="bank-card-brand">
-            <label class="wallet-card-emblem" style="background: ${escapeHtml(b.color || '#0052FF')};" title="Clique para alterar a cor do cartão ${escapeHtml(b.name)}">
+            <label class="wallet-card-emblem" style="background: ${sanitizeCssColor(b.color, '#0052FF')};" title="Clique para alterar a cor do cartão ${escapeHtml(b.name)}">
               <input type="color" value="${escapeHtml(b.color || '#0052FF')}" class="color-picker-input-mini" onchange="updateBankColorByName('${escapeJsStr(b.name)}', this.value)">
             </label>
             <div class="bank-brand-text-col">
@@ -10300,7 +10643,7 @@ function renderMonthlyView() {
         <div class="fixed-item-right">
           <strong class="${f.paid ? 'val-neutral' : 'val-neg'} font-mono fixed-item-val">${formatBRL(f.value)}</strong>
           <div class="fixed-item-actions">
-            <button type="button" class="btn-fixed-toggle ${f.paid ? 'btn-paid' : 'btn-unpaid'}" onclick="toggleFixedPaid('${f.id}')">
+            <button type="button" class="btn-fixed-toggle ${f.paid ? 'btn-paid' : 'btn-unpaid'}" onclick="toggleFixedPaid('${escapeJsStr(f.id)}')">
               ${f.paid ? 'Pago ✓' : 'Pagar'}
             </button>
             ${!f.cardRefBankId ? `<button type="button" class="btn-edit-fixed" onclick="openEditFixedModal('${escapeJsStr(f.id)}')" title="Editar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button>` : ''}
@@ -10869,25 +11212,25 @@ function renderTransactionsTable() {
           <div class="mobile-tx-meta">
             <span>${escapeHtml(dateFormatted)}</span>
             <span>•</span>
-            <span style="color: ${escapeHtml(bankColor)}; font-weight: 600;">${escapeHtml(t.bank)}</span>
+            <span style="color: ${sanitizeCssColor(bankColor, '#2563eb')}; font-weight: 600;">${escapeHtml(t.bank)}</span>
             ${shortInstMeta ? `<span>•</span> <span>${escapeHtml(shortInstMeta)}</span>` : ''}
             ${isThirdParty ? authorBadge : ''}
           </div>
         </td>`,
       cat: `
         <td class="col-cat">
-          <div class="cat-circle" style="background: ${escapeHtml(catColor)}18; color: ${escapeHtml(catColor)};" title="${escapeHtml(t.category)}">
+          <div class="cat-circle" style="background: ${sanitizeCssColor(catColor, '#2563eb')}18; color: ${sanitizeCssColor(catColor, '#2563eb')};" title="${escapeHtml(t.category)}">
             ${catIcon}
           </div>
-          <span class="desktop-cat-badge badge" style="background: ${escapeHtml(catColor)}18; color: ${escapeHtml(catColor)};">
+          <span class="desktop-cat-badge badge" style="background: ${sanitizeCssColor(catColor, '#2563eb')}18; color: ${sanitizeCssColor(catColor, '#2563eb')};">
             ${escapeHtml(t.category)}
           </span>
         </td>`,
       type: `<td class="col-type"><span class="badge ${typeBadge}">${t.type}</span>${authorBadge ? ' ' + authorBadge : ''}</td>`,
       bank: `
         <td class="col-bank">
-          <span class="badge badge-bank-pill" style="border-color: ${escapeHtml(bankColor)}55; color: ${escapeHtml(bankColor)};">
-            <span class="bank-dot" style="background-color: ${escapeHtml(bankColor)};"></span>
+          <span class="badge badge-bank-pill" style="border-color: ${sanitizeCssColor(bankColor, '#2563eb')}55; color: ${sanitizeCssColor(bankColor, '#2563eb')};">
+            <span class="bank-dot" style="background-color: ${sanitizeCssColor(bankColor, '#2563eb')};"></span>
             <span>${escapeHtml(t.bank)}</span>
           </span>
         </td>`,
@@ -15880,10 +16223,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         populateDropdowns();
         renderAll();
 
-        // Se o snapshot local ainda não havia subido para o Supabase antes do refresh, sincroniza agora!
-        if (!localSnap.syncedToCloud) {
-          CloudSyncEngine.schedule();
-        }
+        // Inicia sincronização em tempo real + puxa imediatamente a versão mais recente da nuvem (corrige celular desatualizado após refresh/reabertura)
+        CloudSyncEngine.startLiveSync();
+        CloudSyncEngine.pullFromCloud({ force: true, silent: false });
         return;
       }
     }
