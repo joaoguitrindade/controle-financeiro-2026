@@ -4678,6 +4678,33 @@
       background: var(--bg-card-subtle);
     }
 
+    .invoice-queue-doc-badge {
+      width: 100%;
+      height: 64px;
+      border-radius: 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+    }
+
+    .invoice-queue-doc-badge.is-pdf {
+      background: rgba(239, 68, 68, 0.12);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.25);
+    }
+
+    .invoice-queue-doc-badge.is-csv {
+      background: rgba(0, 168, 104, 0.12);
+      color: #00a868;
+      border: 1px solid rgba(0, 168, 104, 0.28);
+    }
+
     .invoice-queue-remove {
       position: absolute;
       top: 4px;
@@ -5440,9 +5467,9 @@
           </div>
         </div>
         <div class="ledger-toolbar-actions">
-          <button type="button" class="btn btn-scan-invoice" onclick="openInvoiceScannerModal()" title="Enviar print da fatura para lançar movimentações automaticamente">
+          <button type="button" class="btn btn-scan-invoice" onclick="openInvoiceScannerModal()" title="Importar fatura via print, PDF ou CSV">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-            <span>Importar Print</span>
+            <span>Importar Fatura</span>
           </button>
           <button type="button" class="btn btn-outline ledger-tool-btn" onclick="openTxColumnsModal()" title="Configurar ordem das colunas da tabela">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
@@ -6875,8 +6902,8 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
         </span>
         <div style="min-width: 0;">
-          <h3 class="modal-title" style="line-height: 1.2;">Importar Print da Fatura</h3>
-          <div style="font-size: 0.72rem; color: var(--text-muted);">Leitura inteligente por IA • Até 5 prints • Bloqueio automático de duplicidades</div>
+          <h3 class="modal-title" style="line-height: 1.2;">Importar Fatura (Print, PDF ou CSV)</h3>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">Prints (até 5), PDF ou CSV do banco • Parcelas e duplicidades automáticas</div>
         </div>
       </div>
       <button type="button" class="modal-close" onclick="closeModal('modalInvoiceScanner')">&times;</button>
@@ -6884,7 +6911,7 @@
 
     <!-- MODO: PRINT DE IMAGEM OU COLAR TEXTO -->
     <div class="segmented-control" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px;" id="scanModeTabs">
-      <button type="button" class="segmented-btn active" data-scanmode="image" onclick="switchInvoiceScanMode('image')">📸 Enviar Print (Imagem)</button>
+      <button type="button" class="segmented-btn active" data-scanmode="image" onclick="switchInvoiceScanMode('image')">📂 Enviar Print, PDF ou CSV</button>
       <button type="button" class="segmented-btn" data-scanmode="text" onclick="switchInvoiceScanMode('text')">📋 Colar Texto da Fatura</button>
     </div>
 
@@ -6910,13 +6937,13 @@
            ondragover="onInvoiceDragOver(event)"
            ondragleave="onInvoiceDragLeave(event)"
            ondrop="onInvoiceDrop(event)">
-        <input type="file" id="invoiceFileInput" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" onchange="handleInvoiceFileSelect(event)">
+        <input type="file" id="invoiceFileInput" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,text/csv,application/vnd.ms-excel,.csv" multiple style="display: none;" onchange="handleInvoiceFileSelect(event)">
         <div id="invoiceDropPlaceholder" class="invoice-drop-inner">
           <div class="invoice-drop-icon">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
           </div>
-          <strong style="font-size: 0.88rem; color: var(--text-main);">Envie até 5 prints da fatura, arraste ou cole (Ctrl+V)</strong>
-          <span style="font-size: 0.74rem; color: var(--text-muted);">Nubank, BB, Itaú, Inter, Bradesco, Santander e C6 • PNG, JPG, WEBP até 12MB cada • As imagens não são salvas no Supabase</span>
+          <strong style="font-size: 0.88rem; color: var(--text-main);">Envie prints (até 5), PDF ou CSV da fatura, arraste ou cole (Ctrl+V)</strong>
+          <span style="font-size: 0.74rem; color: var(--text-muted);">Nubank, BB, Itaú, Inter, Bradesco, Santander e C6 • PDF, CSV, PNG, JPG ou WEBP • Nenhum arquivo é salvo no Supabase</span>
         </div>
       </div>
 
@@ -10762,9 +10789,10 @@ let scannedInvoiceCandidates = [];
 let queuedInvoiceFiles = [];
 let isInvoiceScanning = false;
 let _tesseractLoadPromise = null;
+let _pdfJsLoadPromise = null;
 const ALLOWED_INVOICE_MIMES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
-const MAX_INVOICE_FILE_BYTES = 12 * 1024 * 1024; // 12MB por print
-const MAX_INVOICE_FILES = 5; // Até 5 prints simultâneos
+const MAX_INVOICE_FILE_BYTES = 15 * 1024 * 1024; // 15MB por arquivo
+const MAX_INVOICE_FILES = 5; // Até 5 arquivos simultâneos
 
 const PT_MONTH_ABBR_MAP = {
   'JAN': 0, 'JANEIRO': 0,
@@ -11133,7 +11161,7 @@ function renderInvoiceQueue() {
   wrap.style.display = 'flex';
   if (dz) dz.style.display = queuedInvoiceFiles.length >= MAX_INVOICE_FILES ? 'none' : 'flex';
   if (countLbl) {
-    countLbl.textContent = `${queuedInvoiceFiles.length}/${MAX_INVOICE_FILES} ${queuedInvoiceFiles.length === 1 ? 'print selecionado' : 'prints selecionados'}`;
+    countLbl.textContent = `${queuedInvoiceFiles.length}/${MAX_INVOICE_FILES} ${queuedInvoiceFiles.length === 1 ? 'arquivo selecionado' : 'arquivos selecionados'}`;
   }
   if (addBtn) {
     addBtn.style.display = queuedInvoiceFiles.length >= MAX_INVOICE_FILES ? 'none' : 'inline-flex';
@@ -11143,7 +11171,7 @@ function renderInvoiceQueue() {
     runBtn.disabled = isInvoiceScanning || queuedInvoiceFiles.length === 0;
     runBtn.textContent = isInvoiceScanning
       ? 'Analisando...'
-      : `Analisar ${queuedInvoiceFiles.length} ${queuedInvoiceFiles.length === 1 ? 'Print' : 'Prints'}`;
+      : `Analisar ${queuedInvoiceFiles.length} ${queuedInvoiceFiles.length === 1 ? 'Arquivo' : 'Arquivos'}`;
   }
 
   grid.innerHTML = '';
@@ -11155,9 +11183,14 @@ function renderInvoiceQueue() {
     else if (entry.status === 'done') statusLabel = `${entry.count || 0} ${entry.count === 1 ? 'item' : 'itens'}`;
     else if (entry.status === 'error') statusLabel = 'Erro na leitura';
 
+    const previewHtml = entry.kind === 'pdf'
+      ? `<div class="invoice-queue-doc-badge is-pdf"><span>📄 PDF</span></div>`
+      : entry.kind === 'csv'
+        ? `<div class="invoice-queue-doc-badge is-csv"><span>📊 CSV</span></div>`
+        : `<img src="${entry.dataUrl}" alt="Arquivo ${idx + 1}" class="invoice-queue-thumb">`;
     card.innerHTML = `
-      <img src="${entry.dataUrl}" alt="Print ${idx + 1}" class="invoice-queue-thumb">
-      ${!isInvoiceScanning ? `<button type="button" class="invoice-queue-remove" onclick="removeQueuedInvoiceFile('${escapeJsStr(entry.id)}')" title="Remover print">&times;</button>` : ''}
+      ${previewHtml}
+      ${!isInvoiceScanning ? `<button type="button" class="invoice-queue-remove" onclick="removeQueuedInvoiceFile('${escapeJsStr(entry.id)}')" title="Remover arquivo">&times;</button>` : ''}
       <span class="invoice-queue-name" title="${escapeHtml(entry.name)}">${escapeHtml(entry.name)}</span>
       <span class="invoice-queue-status">${escapeHtml(statusLabel)}</span>
     `;
@@ -11188,7 +11221,8 @@ async function addInvoiceFilesToQueue(fileList) {
       skippedOverflow++;
       continue;
     }
-    if (!file || !ALLOWED_INVOICE_MIMES.includes((file.type || '').toLowerCase())) {
+    const kind = classifyInvoiceFile(file);
+    if (!kind) {
       invalidCount++;
       continue;
     }
@@ -11197,12 +11231,13 @@ async function addInvoiceFilesToQueue(fileList) {
       continue;
     }
     try {
-      const dataUrl = await readFileAsDataUrl(file);
+      const dataUrl = (kind === 'image') ? await readFileAsDataUrl(file) : '';
       queuedInvoiceFiles.push({
-        id: 'qimg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        id: 'qfile_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        kind,
         file,
-        name: file.name || `print-${queuedInvoiceFiles.length + 1}.png`,
-        mimeType: file.type || 'image/png',
+        name: file.name || `fatura-${queuedInvoiceFiles.length + 1}.${kind === 'image' ? 'png' : kind}`,
+        mimeType: file.type || (kind === 'pdf' ? 'application/pdf' : kind === 'csv' ? 'text/csv' : 'image/png'),
         size: file.size,
         dataUrl,
         status: 'pending',
@@ -11224,7 +11259,7 @@ async function addInvoiceFilesToQueue(fileList) {
   if (skippedOverflow > 0) {
     showToast(`⚠️ Máximo de ${MAX_INVOICE_FILES} prints por análise. ${skippedOverflow} imagem(ns) extra(s) ignorada(s).`, 3400);
   } else if (invalidCount > 0) {
-    showToast(`⚠️ ${invalidCount} arquivo(s) ignorado(s) (apenas PNG, JPG ou WEBP até 12MB).`, 3200);
+    showToast(`⚠️ ${invalidCount} arquivo(s) ignorado(s) (envie PDF, CSV, PNG, JPG ou WEBP até 15MB).`, 3400);
   }
 }
 
@@ -11265,6 +11300,291 @@ function deduplicateBatchCandidates(candidatesList) {
     unique.push(cand);
   }
   return { unique, overlapRemoved };
+}
+
+function classifyInvoiceFile(file) {
+  if (!file) return null;
+  const mime = (file.type || '').toLowerCase();
+  const name = (file.name || '').toLowerCase();
+  if (ALLOWED_INVOICE_MIMES.includes(mime) || /\.(png|jpe?g|webp)$/i.test(name)) return 'image';
+  if (mime === 'application/pdf' || name.endsWith('.pdf')) return 'pdf';
+  if (mime === 'text/csv' || mime === 'application/csv' || mime === 'application/vnd.ms-excel' || mime === 'text/plain' && name.endsWith('.csv') || name.endsWith('.csv')) return 'csv';
+  return null;
+}
+
+function readFileAsTextSmart(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const buf = new Uint8Array(reader.result);
+        let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+        // Se houver muitos caracteres de substituição (CSV exportado em Windows-1252/ISO-8859-1 por Itaú/BB/Bradesco)
+        if ((text.match(/\uFFFD/g) || []).length >= 2) {
+          text = new TextDecoder('windows-1252').decode(buf);
+        }
+        resolve(text);
+      } catch (e) {
+        reject(new Error('Falha ao ler arquivo CSV.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo CSV.'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function readFileAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Falha ao ler arquivo PDF.'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function splitCsvRow(line, sep) {
+  const cols = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === sep && !inQuotes) {
+      cols.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+function parseCsvDateToIso(raw, defaultYear, defaultMonthIdx) {
+  const s = String(raw || '').trim();
+  const yDef = defaultYear || currentYear || 2026;
+  const mDef = (typeof defaultMonthIdx === 'number' && defaultMonthIdx >= 0 && defaultMonthIdx <= 11) ? defaultMonthIdx : currentMonthIdx;
+  const pad2 = (n) => String(n).padStart(2, '0');
+
+  // 1) ISO YYYY-MM-DD (Nubank)
+  let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if (m) return `${m[1]}-${pad2(parseInt(m[2], 10))}-${pad2(parseInt(m[3], 10))}`;
+
+  // 2) BR DD/MM/YYYY ou DD/MM/YY ou DD/MM
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?/);
+  if (m) {
+    const dd = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    let yy = m[3] ? parseInt(m[3], 10) : yDef;
+    if (yy < 100) yy += 2000;
+    if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12) {
+      return `${yy}-${pad2(mm)}-${pad2(dd)}`;
+    }
+  }
+
+  // 3) DD NOV / DD DEZ
+  m = s.match(/\b(\d{1,2})\s+(?:de\s+)?(JAN|FEV|FEB|MAR|ABR|APR|MAI|MAY|JUN|JUL|AGO|AUG|SET|SEP|OUT|OCT|NOV|DEZ|DEC)[A-ZÇ]*/i);
+  if (m) {
+    const dd = parseInt(m[1], 10);
+    const monIdx = PT_MONTH_ABBR_MAP[m[2].toUpperCase().slice(0, 3)];
+    if (dd >= 1 && dd <= 31 && typeof monIdx === 'number') {
+      return `${yDef}-${pad2(monIdx + 1)}-${pad2(dd)}`;
+    }
+  }
+  return `${yDef}-${pad2(mDef + 1)}-01`;
+}
+
+function parseSignedMoneyCsv(val) {
+  const s = String(val ?? '').replace(/R\$\s*/gi, '').replace(/\s+/g, '').trim();
+  if (!s) return NaN;
+  const isNeg = s.startsWith('-') || (s.startsWith('(') && s.endsWith(')'));
+  const clean = s.replace(/^[+\-(]+|[)]+$/g, '');
+  let num = NaN;
+  if (clean.includes(',') && clean.includes('.')) {
+    // Determina qual separador é decimal (último que aparece)
+    if (clean.lastIndexOf(',') > clean.lastIndexOf('.')) {
+      num = parseFloat(clean.replace(/\./g, '').replace(',', '.'));
+    } else {
+      num = parseFloat(clean.replace(/,/g, ''));
+    }
+  } else if (clean.includes(',')) {
+    num = parseFloat(clean.replace(',', '.'));
+  } else {
+    num = parseFloat(clean);
+  }
+  if (!Number.isFinite(num)) return NaN;
+  return Math.round((isNeg ? -num : num) * 100) / 100;
+}
+
+// Parser nativo de CSV de faturas brasileiras (Nubank, Itaú, BB, Inter, C6, Bradesco, Santander)
+function parseBrazilianInvoiceCSV(csvText, defaultYear, defaultMonthIdx) {
+  const yDef = defaultYear || currentYear || 2026;
+  const mDef = (typeof defaultMonthIdx === 'number' && defaultMonthIdx >= 0 && defaultMonthIdx <= 11) ? defaultMonthIdx : currentMonthIdx;
+  const rawLines = String(csvText || '').replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (rawLines.length < 2) return [];
+
+  // Detecta delimitador (; vs ,) na linha de cabeçalho ou primeira linha com colunas
+  let headerIdx = 0;
+  let sep = ';';
+  for (let i = 0; i < Math.min(rawLines.length, 10); i++) {
+    const sc = (rawLines[i].match(/;/g) || []).length;
+    const cc = (rawLines[i].match(/,/g) || []).length;
+    const candidateSep = sc >= cc ? ';' : ',';
+    const colsNorm = splitCsvRow(rawLines[i], candidateSep).map(c => normalizeTextForMatch(c));
+    const hasDateCol = colsNorm.some(c => /\b(data|date|dt)\b/.test(c));
+    const hasValCol = colsNorm.some(c => /\b(valor|amount|value|quantia|montante|preco|total)\b/.test(c));
+    if (hasDateCol && hasValCol) {
+      headerIdx = i;
+      sep = candidateSep;
+      break;
+    }
+  }
+
+  if (headerIdx === 0) {
+    const sc = (rawLines[0].match(/;/g) || []).length;
+    const cc = (rawLines[0].match(/,/g) || []).length;
+    sep = sc >= cc ? ';' : ',';
+  }
+
+  const headers = splitCsvRow(rawLines[headerIdx], sep).map(h => normalizeTextForMatch(h));
+  let dateCol = headers.findIndex(h => /\b(data|date|dt)\b/.test(h));
+  let descCol = headers.findIndex(h => /\b(title|titulo|descricao|estabelecimento|lancamento|historico|memo|merchant|compra|nome)\b/.test(h));
+  let valCol = headers.findIndex(h => /\b(amount|valor|value|montante|quantia|preco|debito)\b/.test(h));
+  let instCol = headers.findIndex(h => /\b(parcela|parcelamento|installment)\b/.test(h));
+  let catCol = headers.findIndex(h => /\b(category|categoria)\b/.test(h));
+
+  // Fallback posicional caso o CSV não tenha cabeçalho padrão
+  const hasExplicitHeader = dateCol !== -1 && valCol !== -1;
+  if (dateCol === -1) dateCol = 0;
+  if (descCol === -1) descCol = headers.length >= 3 ? 1 : 0;
+  if (valCol === -1) valCol = headers.length - 1;
+
+  const dataRows = [];
+  for (let i = hasExplicitHeader ? headerIdx + 1 : 0; i < rawLines.length; i++) {
+    const cols = splitCsvRow(rawLines[i], sep);
+    if (cols.length < 2) continue;
+    const rawDesc = String(cols[descCol] || '').trim();
+    const signedVal = parseSignedMoneyCsv(cols[valCol]);
+    if (!rawDesc || isNaN(signedVal) || signedVal === 0) continue;
+    if (INVOICE_IGNORE_LINE_REGEX.test(rawDesc)) continue;
+    dataRows.push({
+      rawDate: cols[dateCol] || '',
+      rawDesc,
+      rawInst: instCol !== -1 ? (cols[instCol] || '') : '',
+      rawCat: catCol !== -1 ? (cols[catCol] || '') : '',
+      signedVal
+    });
+  }
+
+  if (dataRows.length === 0) return [];
+
+  // Auto-detecta convenção de sinal:
+  // Em faturas de cartão (Nubank/Itaú/Inter), compras são POSITIVAS e pagamentos/estornos são NEGATIVOS.
+  // Em alguns extratos de conta/cartão, compras são NEGATIVAS e créditos são POSITIVOS.
+  const posCount = dataRows.filter(r => r.signedVal > 0).length;
+  const negCount = dataRows.filter(r => r.signedVal < 0).length;
+  const expensesAreNegative = negCount > posCount && posCount <= Math.max(2, Math.floor(dataRows.length * 0.25));
+
+  const existingTxs = (appData && appData.months && appData.months[mDef]) ? (appData.months[mDef].transactions || []) : [];
+  const validCatMap = new Map((appData?.categories || []).map(c => [normalizeTextForMatch(c.name), c.name]));
+  const results = [];
+
+  dataRows.forEach((row, idx) => {
+    // Ignora créditos/estornos/pagamentos de fatura (sinal oposto às compras)
+    if (expensesAreNegative ? row.signedVal > 0 : row.signedVal < 0) return;
+    const absVal = Math.abs(row.signedVal);
+    if (absVal <= 0 || absVal > 999999) return;
+
+    const isoDate = parseCsvDateToIso(row.rawDate, yDef, mDef);
+    const inst = extractInstallmentDetails(row.rawInst, row.rawDesc, null, null, `${row.rawDesc} ${row.rawInst}`, isoDate);
+    const csvCatMatch = row.rawCat ? validCatMap.get(normalizeTextForMatch(row.rawCat)) : null;
+
+    const cand = {
+      id: 'csv_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+      date: isoDate,
+      description: inst.cleanDesc,
+      value: absVal,
+      category: csvCatMatch || inferCategoryFromDescription(inst.cleanDesc, appData?.categories || []),
+      installment: inst.installmentLabel,
+      instCurrent: inst.instCurrent,
+      instTotal: inst.instTotal,
+      selected: true,
+      isDuplicate: false
+    };
+    cand.isDuplicate = detectInvoiceDuplicate(cand, existingTxs);
+    if (cand.isDuplicate) cand.selected = false;
+    results.push(cand);
+  });
+
+  return results;
+}
+
+function loadPdfJsLazy() {
+  if (typeof window !== 'undefined' && window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (_pdfJsLoadPromise) return _pdfJsLoadPromise;
+  _pdfJsLoadPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+    script.async = true;
+    script.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } else {
+        reject(new Error('Leitor de PDF não inicializou.'));
+      }
+    };
+    script.onerror = () => {
+      _pdfJsLoadPromise = null;
+      reject(new Error('Não foi possível carregar o leitor de PDF. Verifique sua conexão.'));
+    };
+    document.head.appendChild(script);
+  });
+  return _pdfJsLoadPromise;
+}
+
+// Extrai linhas reconstruídas por coordenada Y (preserva tabelas multi-coluna de faturas em PDF)
+async function extractTextLinesFromPdfBuffer(arrayBuffer, onProgress) {
+  const pdfjsLib = await loadPdfJsLazy();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const totalPages = Math.min(pdf.numPages, 25);
+  const allLines = [];
+
+  for (let p = 1; p <= totalPages; p++) {
+    if (typeof onProgress === 'function') onProgress(p, totalPages);
+    const page = await pdf.getPage(p);
+    const textContent = await page.getTextContent();
+    const items = (textContent.items || []).filter(it => it && typeof it.str === 'string' && it.str.trim());
+
+    // Agrupa itens na mesma linha visual (tolerância de 3.5px no eixo Y)
+    const rows = [];
+    for (const it of items) {
+      const y = it.transform ? it.transform[5] : 0;
+      const x = it.transform ? it.transform[4] : 0;
+      let targetRow = rows.find(r => Math.abs(r.y - y) <= 3.5);
+      if (!targetRow) {
+        targetRow = { y, parts: [] };
+        rows.push(targetRow);
+      }
+      targetRow.parts.push({ x, str: it.str.trim() });
+    }
+
+    // Ordena linhas de cima para baixo (Y decrescente no PDF) e colunas da esquerda para a direita (X crescente)
+    rows.sort((a, b) => b.y - a.y);
+    for (const r of rows) {
+      r.parts.sort((a, b) => a.x - b.x);
+      const lineStr = r.parts.map(pt => pt.str).join(' ').replace(/\s+/g, ' ').trim();
+      if (lineStr) allLines.push(lineStr);
+    }
+  }
+
+  return allLines.join('\n');
 }
 
 function loadTesseractLazy() {
@@ -11548,74 +11868,136 @@ async function analyzeQueuedInvoiceFiles() {
   renderInvoiceQueue();
 
   const statusEl = document.getElementById('invoiceScanStatusText');
-  if (statusEl) statusEl.textContent = `Analisando ${queuedInvoiceFiles.length} print(s)...`;
+  if (statusEl) statusEl.textContent = `Analisando ${queuedInvoiceFiles.length} arquivo(s)...`;
 
-  const totalFiles = queuedInvoiceFiles.length;
+  const csvEntries = queuedInvoiceFiles.filter(f => f.kind === 'csv');
+  const pdfEntries = queuedInvoiceFiles.filter(f => f.kind === 'pdf');
+  const imgEntries = queuedInvoiceFiles.filter(f => !f.kind || f.kind === 'image');
+
   let allExtracted = [];
-  let usedCloudAI = false;
+  const enginesUsed = [];
+  let sourceIdxCounter = 0;
 
   try {
-    // 1) Motor principal: Gemini Vision Global via Supabase (bloqueado automaticamente se bater o limite gratuito)
-    if (hasGlobalSupabaseVision() && !isCloudVisionQuotaLocked()) {
-      queuedInvoiceFiles.forEach(f => { f.status = 'scanning'; });
-      renderInvoiceQueue();
-      setInvoiceScanProgress(25, `Otimizando e analisando ${totalFiles} print(s) com IA...`);
-      try {
-        allExtracted = (await scanInvoiceBatchViaSupabaseEdge(queuedInvoiceFiles)).map(it => ({ ...it, _sourcePrintIdx: 0 }));
-        queuedInvoiceFiles.forEach(f => { f.status = 'done'; f.count = allExtracted.length; });
-        setInvoiceScanProgress(100, `Leitura concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
-        usedCloudAI = true;
-      } catch (edgeErr) {
-        if (edgeErr && edgeErr.code === 'FREE_TIER_LIMIT_REACHED') {
-          showToast('🔒 Limite gratuito da IA atingido — leitura concluída via OCR local (custo R$ 0).', 4200);
-        } else {
-          console.warn('Gemini Vision Global indisponível no momento, alternando para OCR local:', edgeErr);
-        }
-        usedCloudAI = false;
-      }
-    } else if (isCloudVisionQuotaLocked()) {
-      showToast('🔒 Limite gratuito diário da IA em pausa — usando OCR local automaticamente.', 3400);
-    }
-
-    // 2) Fallback automático e gratuito: OCR 100% local no navegador
-    if (!usedCloudAI) {
-      setInvoiceScanProgress(8, 'Carregando leitura local...');
-      const Tesseract = await loadTesseractLazy();
-
-      for (let i = 0; i < totalFiles; i++) {
-        const entry = queuedInvoiceFiles[i];
+    // 1) Processa arquivos CSV (100% local, instantâneo e exato)
+    if (csvEntries.length > 0) {
+      enginesUsed.push('📊 CSV');
+      for (let i = 0; i < csvEntries.length; i++) {
+        const entry = csvEntries[i];
+        const srcIdx = sourceIdxCounter++;
         entry.status = 'scanning';
         renderInvoiceQueue();
-
-        const basePct = (i / totalFiles) * 92 + 5;
-        const slicePct = 92 / totalFiles;
-
+        setInvoiceScanProgress(15, `Lendo CSV ${i + 1}/${csvEntries.length}...`);
         try {
-          setInvoiceScanProgress(basePct, `Print ${i + 1}/${totalFiles} • Otimizando contraste...`);
-          const cleanDataUrl = await preprocessInvoiceCanvas(entry.dataUrl);
-          const res = await Tesseract.recognize(cleanDataUrl, 'por', {
-            logger: (m) => {
-              if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
-                setInvoiceScanProgress(
-                  basePct + m.progress * slicePct,
-                  `Print ${i + 1}/${totalFiles} • Lendo lançamentos (local)...`
-                );
-              }
-            }
-          });
-          const items = parseBrazilianInvoiceText(res?.data?.text || '', currentYear, currentMonthIdx).map(it => ({ ...it, _sourcePrintIdx: i }));
+          const csvText = await readFileAsTextSmart(entry.file);
+          const items = parseBrazilianInvoiceCSV(csvText, currentYear, currentMonthIdx)
+            .map(it => ({ ...it, _sourcePrintIdx: srcIdx }));
           entry.status = 'done';
           entry.count = items.length;
           allExtracted.push(...items);
-        } catch (fileErr) {
-          console.error(`Erro no print ${i + 1}:`, fileErr);
+        } catch (csvErr) {
+          console.error('Erro ao ler CSV:', csvErr);
           entry.status = 'error';
           entry.count = 0;
         }
         renderInvoiceQueue();
       }
-      setInvoiceScanProgress(100, `Leitura concluída (${totalFiles} print${totalFiles > 1 ? 's' : ''})!`);
     }
+
+    // 2) Processa arquivos PDF (100% local via PDF.js com reconstrução tabular por linha Y)
+    if (pdfEntries.length > 0) {
+      enginesUsed.push('📄 PDF');
+      for (let i = 0; i < pdfEntries.length; i++) {
+        const entry = pdfEntries[i];
+        const srcIdx = sourceIdxCounter++;
+        entry.status = 'scanning';
+        renderInvoiceQueue();
+        setInvoiceScanProgress(25, `Extraindo texto do PDF ${i + 1}/${pdfEntries.length}...`);
+        try {
+          const buf = await readFileAsArrayBuffer(entry.file);
+          const extractedText = await extractTextLinesFromPdfBuffer(buf, (p, tot) => {
+            setInvoiceScanProgress(25 + Math.round((p / Math.max(1, tot)) * 45), `Lendo PDF página ${p}/${tot}...`);
+          });
+          const items = parseBrazilianInvoiceText(extractedText, currentYear, currentMonthIdx)
+            .map(it => ({ ...it, _sourcePrintIdx: srcIdx }));
+          entry.status = 'done';
+          entry.count = items.length;
+          allExtracted.push(...items);
+        } catch (pdfErr) {
+          console.error('Erro ao ler PDF:', pdfErr);
+          entry.status = 'error';
+          entry.count = 0;
+        }
+        renderInvoiceQueue();
+      }
+    }
+
+    // 3) Processa prints de imagem (Gemini Vision Global + fallback OCR local)
+    if (imgEntries.length > 0) {
+      let usedCloudAI = false;
+      if (hasGlobalSupabaseVision() && !isCloudVisionQuotaLocked()) {
+        imgEntries.forEach(f => { f.status = 'scanning'; });
+        renderInvoiceQueue();
+        setInvoiceScanProgress(45, `Otimizando e analisando ${imgEntries.length} print(s) com IA...`);
+        try {
+          const srcIdx = sourceIdxCounter++;
+          const aiItems = (await scanInvoiceBatchViaSupabaseEdge(imgEntries))
+            .map(it => ({ ...it, _sourcePrintIdx: srcIdx }));
+          imgEntries.forEach(f => { f.status = 'done'; f.count = aiItems.length; });
+          allExtracted.push(...aiItems);
+          enginesUsed.push('⚡ IA Gemini');
+          usedCloudAI = true;
+        } catch (edgeErr) {
+          if (edgeErr && edgeErr.code === 'FREE_TIER_LIMIT_REACHED') {
+            showToast('🔒 Limite gratuito da IA atingido — leitura concluída via OCR local (custo R$ 0).', 4200);
+          } else {
+            console.warn('Gemini Vision Global indisponível, usando OCR local:', edgeErr);
+          }
+          usedCloudAI = false;
+        }
+      } else if (isCloudVisionQuotaLocked()) {
+        showToast('🔒 Limite gratuito diário da IA em pausa — usando OCR local automaticamente.', 3400);
+      }
+
+      if (!usedCloudAI) {
+        enginesUsed.push('🖥️ OCR Local');
+        setInvoiceScanProgress(50, 'Carregando leitura local de imagens...');
+        const Tesseract = await loadTesseractLazy();
+        for (let i = 0; i < imgEntries.length; i++) {
+          const entry = imgEntries[i];
+          const srcIdx = sourceIdxCounter++;
+          entry.status = 'scanning';
+          renderInvoiceQueue();
+          const basePct = 50 + (i / imgEntries.length) * 45;
+          const slicePct = 45 / imgEntries.length;
+          try {
+            const cleanDataUrl = await preprocessInvoiceCanvas(entry.dataUrl);
+            const res = await Tesseract.recognize(cleanDataUrl, 'por', {
+              logger: (m) => {
+                if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  setInvoiceScanProgress(
+                    basePct + m.progress * slicePct,
+                    `Print ${i + 1}/${imgEntries.length} • Lendo lançamentos...`
+                  );
+                }
+              }
+            });
+            const items = parseBrazilianInvoiceText(res?.data?.text || '', currentYear, currentMonthIdx)
+              .map(it => ({ ...it, _sourcePrintIdx: srcIdx }));
+            entry.status = 'done';
+            entry.count = items.length;
+            allExtracted.push(...items);
+          } catch (fileErr) {
+            console.error(`Erro no print ${i + 1}:`, fileErr);
+            entry.status = 'error';
+            entry.count = 0;
+          }
+          renderInvoiceQueue();
+        }
+      }
+    }
+
+    setInvoiceScanProgress(100, 'Análise concluída!');
 
     const { unique, overlapRemoved } = deduplicateBatchCandidates(allExtracted);
     const existingTxs = (appData && appData.months && appData.months[currentMonthIdx]) ? (appData.months[currentMonthIdx].transactions || []) : [];
@@ -11626,25 +12008,25 @@ async function analyzeQueuedInvoiceFiles() {
 
     scannedInvoiceCandidates = unique;
     const dupCount = unique.filter(i => i.isDuplicate).length;
+    const engineTag = enginesUsed.join(' + ') || 'Leitura';
 
-    const engineTag = usedCloudAI ? '⚡ IA Gemini' : '🖥️ OCR Local';
     if (statusEl) {
       statusEl.textContent = unique.length > 0
-        ? `${engineTag} • ${unique.length - dupCount} novo(s)${dupCount > 0 ? ` • ${dupCount} repetido(s)` : ''}${overlapRemoved > 0 ? ` • ${overlapRemoved} sobreposição(ões)` : ''}`
-        : `${engineTag} • Nenhum lançamento detectado — verifique o recorte ou use "Colar Texto".`;
+        ? `${engineTag} • ${unique.length - dupCount} novo(s)${dupCount > 0 ? ` • ${dupCount} possível(is) repetida(s)` : ''}${overlapRemoved > 0 ? ` • ${overlapRemoved} sobreposição(ões)` : ''}`
+        : `${engineTag} • Nenhum lançamento detectado — verifique o arquivo ou use "Colar Texto".`;
     }
 
     renderScannedStagingList();
     if (unique.length === 0) {
-      showToast('⚠️ Nenhum valor reconhecido nos prints. Tente um recorte mais nítido ou use "Colar Texto".', 3800);
+      showToast('⚠️ Nenhum lançamento reconhecido. Se o PDF for protegido por senha, exporte como CSV ou envie prints.', 4000);
     } else if (overlapRemoved > 0 || dupCount > 0) {
-      showToast(`🛡️ ${unique.length - dupCount} novo(s) pronto(s) • ${dupCount + overlapRemoved} repetido(s) bloqueado(s).`, 3600);
+      showToast(`✨ ${unique.length - dupCount} novo(s) pronto(s) • ${dupCount} possível(is) repetida(s) desmarcada(s).`, 3600);
     }
   } catch (err) {
-    console.error('Erro ao analisar prints da fatura:', err);
+    console.error('Erro ao analisar arquivos da fatura:', err);
     queuedInvoiceFiles.forEach(f => { if (f.status === 'scanning') f.status = 'error'; });
-    if (statusEl) statusEl.textContent = 'Erro na leitura das imagens.';
-    showToast('⚠️ ' + (err.message || 'Erro ao ler os prints.'), 3800);
+    if (statusEl) statusEl.textContent = 'Erro na leitura dos arquivos.';
+    showToast('⚠️ ' + (err.message || 'Erro ao ler os arquivos.'), 3800);
   } finally {
     isInvoiceScanning = false;
     renderInvoiceQueue();
